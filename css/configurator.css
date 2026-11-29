@@ -4981,7 +4981,7 @@ body.stage-0 #models-stage-section .option-card[data-id^="mdl-"] .description {
 
 @media (max-width: 760px) {
   body.stage-0 #models-stage-section {
-    --model-stage-tile-width: min(100%, 320px);
+    --model-stage-tile-width: min(75%, 240px);
     --model-stage-tile-gap: 1.25rem;
   }
 
