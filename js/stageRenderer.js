@@ -380,7 +380,8 @@ const HIDDEN_ADDON_GROUP_TITLES = new Set(['expedited production', 'installation
 function reorderAddonGroupsForModel(groups = [], modelId = '') {
   const visibleGroups = groups.filter(group => {
     const title = (group && group.title ? String(group.title) : '').trim().toLowerCase();
-    return !HIDDEN_ADDON_GROUP_TITLES.has(title);
+    const modelScope = Array.isArray(group && group.modelScope) ? group.modelScope : null;
+    return !HIDDEN_ADDON_GROUP_TITLES.has(title) && (!modelScope || modelScope.includes(modelId));
   });
 
   if (!modelId) return visibleGroups;
@@ -408,6 +409,8 @@ function reorderAddonGroupsForModel(groups = [], modelId = '') {
     moveAfter('Waterfall Edge', 'Glass Top');
   } else if (modelId === 'mdl-dining') {
     moveToIndex('Custom River Design', 1);
+  } else if (modelId === 'mdl-desk') {
+    moveAfter('Monitor Arms', 'Tech');
   }
 
   return ordered;
@@ -677,6 +680,10 @@ export function renderAddonsDropdown(container, data = [], currentState = {}) {
           btn.setAttribute('data-addon-id', option.id);
           btn.setAttribute('aria-pressed', 'false');
           btn.setAttribute('data-price', option.price || 0);
+          if (group.selection === 'single') {
+            btn.setAttribute('data-addon-mode', 'single');
+            btn.setAttribute('data-addon-group', group.groupId || group.title.toLowerCase().replace(/\s+/g, '-'));
+          }
 
           const currentAddons = currentState.selections.options && currentState.selections.options.addon ? currentState.selections.options.addon : [];
           const hasSquoval = currentAddons.includes('addon-squoval');
@@ -773,7 +780,7 @@ export function renderAddonsDropdown(container, data = [], currentState = {}) {
             option.id === 'addon-waterfall-single'
             || option.id === 'addon-waterfall-second'
             || option.id === 'addon-waterfall-art'
-          ) && hasSquoval;
+          ) && (hasSquoval || currentLeg === 'leg-sit-stand');
           const requiresWaterfallSingle = (
             option.id === 'addon-waterfall-second'
             || option.id === 'addon-waterfall-art'
@@ -789,7 +796,10 @@ export function renderAddonsDropdown(container, data = [], currentState = {}) {
           if (isDisabled) {
             let incompatibilityTooltip = tooltip;
             let disabledBySource = 'addon-compatibility';
-            if (requiresWaterfallSingle) {
+            if (isWaterfallIncompatible && currentLeg === 'leg-sit-stand') {
+              incompatibilityTooltip = 'Waterfall edges are available with static bases only';
+              disabledBySource = 'sit-stand';
+            } else if (requiresWaterfallSingle) {
               incompatibilityTooltip = 'Select Single Waterfall to enable';
               disabledBySource = 'waterfall';
               checkbox.setAttribute('data-disabled-by', 'waterfall');

@@ -10,6 +10,52 @@ const log = createLogger('Legs');
 
 let lastKnownModel = null; // Track the model to detect changes
 
+const SIT_STAND_LEG_ID = 'leg-sit-stand';
+const SIT_STAND_MAX_LENGTH = 84;
+const SIT_STAND_MAX_WIDTH = 42;
+
+function getSitStandSizeTooltip(appState = state) {
+  const selections = appState && appState.selections ? appState.selections : {};
+  if (selections.model !== 'mdl-desk') return '';
+
+  const detail = selections.dimensionsDetail || {};
+  const length = Number(detail.length);
+  const width = Number(detail.width);
+  if (!Number.isFinite(length) || !Number.isFinite(width)) return '';
+
+  if (length > SIT_STAND_MAX_LENGTH) {
+    return `Adjustable desks over ${SIT_STAND_MAX_LENGTH} in long require a custom solution.`;
+  }
+  if (width > SIT_STAND_MAX_WIDTH) {
+    return `Adjustable desks over ${SIT_STAND_MAX_WIDTH} in wide require a custom solution.`;
+  }
+  return '';
+}
+
+/** Keep the catalog sit/stand frame selectable only for its approved top sizes. */
+export function recomputeLegSizeConstraints(appState = state) {
+  const sitStandCard = document.querySelector(`.option-card[data-category="legs"][data-id="${SIT_STAND_LEG_ID}"]`);
+  if (!sitStandCard) return;
+
+  const tooltip = getSitStandSizeTooltip(appState);
+  if (tooltip) {
+    sitStandCard.setAttribute('disabled', 'true');
+    sitStandCard.setAttribute('aria-disabled', 'true');
+    sitStandCard.setAttribute('data-disabled-by', 'sit-stand-size');
+    sitStandCard.setAttribute('data-tooltip', tooltip);
+    sitStandCard.classList.add('disabled');
+    return;
+  }
+
+  if (sitStandCard.getAttribute('data-disabled-by') === 'sit-stand-size') {
+    sitStandCard.removeAttribute('disabled');
+    sitStandCard.removeAttribute('aria-disabled');
+    sitStandCard.removeAttribute('data-disabled-by');
+    sitStandCard.removeAttribute('data-tooltip');
+    sitStandCard.classList.remove('disabled');
+  }
+}
+
 /**
  * Check if tube size is optional for the given leg ID
  * @param {string} legId - The leg option ID
@@ -240,6 +286,7 @@ export function restoreFromState(appState) {
 
     // Recompute constraints after restoring
     recomputeTubeSizeConstraints(appState);
+    recomputeLegSizeConstraints(appState);
   } catch (e) { /* ignore */ }
 }
 
@@ -276,4 +323,4 @@ export function updateLegsUIVisibility(legId) {
   }
 }
 
-export default { init, restoreFromState, updateLegsUIVisibility, recomputeTubeSizeConstraints };
+export default { init, restoreFromState, updateLegsUIVisibility, recomputeTubeSizeConstraints, recomputeLegSizeConstraints };

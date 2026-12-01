@@ -182,6 +182,7 @@ function getLegSelectionState(source = appState) {
   return {
     legId,
     isNoneLeg,
+    isSitStandLeg,
     tubeSizeRequired,
     hasLegs: !!legId,
     hasTubeSize: !!options['tube-size'],
@@ -520,12 +521,12 @@ function getFirstMissingRequirement() {
       dropdownSelector: '#legs-subsection-tube-size',
       message: 'Select a tube size to continue.',
       isResolved: () => getLegSelectionState(appState).hasTubeSize
-    }) : null) || buildDropdownRequirement({
+    }) : null) || ((!legState.isNoneLeg && !legState.isSitStandLeg) ? buildDropdownRequirement({
       key: 'leg-finish',
       dropdownSelector: '#legs-subsection-leg-finish',
       message: 'Select a leg finish to continue.',
       isResolved: () => getLegSelectionState(appState).hasLegFinish
-    });
+    }) : null);
   }
 
   return null;
@@ -695,32 +696,11 @@ async function setStage(index, options = {}) {
         revealFirstMissingRequiredSelection();
         return;
       }
-      // If attempting to move past Legs or beyond (index > 5), require legs, tube-size, and leg-finish
-      // (unless "none" leg is selected, which doesn't require tube-size or leg-finish)
-      // (or custom leg is selected, which makes tube-size optional)
+      // Use the same canonical completion logic for direct stage navigation and Next.
       if (index > 5) {
-        const hasLegs = !!(appState.selections && appState.selections.options && appState.selections.options.legs);
-        const legId = appState.selections && appState.selections.options && appState.selections.options.legs;
-        const designId = appState.selections && appState.selections.design;
-        const isNoneLeg = legId === 'leg-none';
-        const isCustomLeg = legId === 'leg-sample-07';
-        const isSignatureLeg = legId === 'leg-signature';
-        const isSignatureDesign = designId === 'des-signature';
-
-        if (!hasLegs) {
+        if (!isLegStageComplete(appState)) {
           revealFirstMissingRequiredSelection();
           return;
-        }
-
-        // If not "none" leg, require tube-size (unless custom leg) and leg-finish
-        if (!isNoneLeg) {
-          const hasTubeSize = !!(appState.selections && appState.selections.options && appState.selections.options['tube-size']);
-          const hasLegFinish = !!(appState.selections && appState.selections.options && appState.selections.options['leg-finish']);
-          const tubeSizeRequired = !isCustomLeg && !isSignatureLeg && !isSignatureDesign;
-          if ((tubeSizeRequired && !hasTubeSize) || !hasLegFinish) {
-            revealFirstMissingRequiredSelection();
-            return;
-          }
         }
       }
       // Once all required selections through stage 5 (Legs) are complete, stages 6 (Customizations) and 7 (Summary)

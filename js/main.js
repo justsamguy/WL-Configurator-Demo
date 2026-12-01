@@ -1215,7 +1215,7 @@ if (typeof window !== 'undefined') {
 import { populateSummaryPanel } from './stages/summary.js';
 import { updateAllIndicators } from './stages/addons.js';
 import { getVisibleLegs, getAvailableTubeSizes } from './stages/legCompatibility.js';
-import { recomputeTubeSizeConstraints, updateLegsUIVisibility } from './stages/legs.js';
+import { recomputeLegSizeConstraints, recomputeTubeSizeConstraints, updateLegsUIVisibility } from './stages/legs.js';
 
 // Listen for state changes to update UI
 document.addEventListener('statechange', (ev) => {
@@ -1366,6 +1366,47 @@ function updateWaterfallAddonAvailability(appState = state) {
   const addons = appState && appState.selections && appState.selections.options
     ? appState.selections.options.addon
     : [];
+  const selectedLeg = appState && appState.selections && appState.selections.options
+    ? appState.selections.options.legs
+    : null;
+  if (selectedLeg === 'leg-sit-stand') {
+    ['addon-waterfall-single', 'addon-waterfall-second', 'addon-waterfall-art'].forEach((id) => {
+      const checkbox = root.querySelector(`.addons-dropdown-option-checkbox[data-addon-id="${id}"]`);
+      const option = root.querySelector(`.addons-dropdown-option[data-addon-id="${id}"]`);
+      if (!checkbox) return;
+      checkbox.disabled = true;
+      checkbox.checked = false;
+      checkbox.setAttribute('data-disabled-by', 'sit-stand');
+      checkbox.setAttribute('data-tooltip', 'Waterfall edges are available with static bases only');
+      if (option) {
+        option.classList.add('disabled');
+        option.classList.remove('selected');
+        option.setAttribute('aria-disabled', 'true');
+        option.setAttribute('data-disabled-by', 'sit-stand');
+        option.setAttribute('data-tooltip', 'Waterfall edges are available with static bases only');
+      }
+    });
+    updateAllIndicators();
+    return;
+  }
+  ['addon-waterfall-single', 'addon-waterfall-second', 'addon-waterfall-art'].forEach((id) => {
+    const checkbox = root.querySelector(`.addons-dropdown-option-checkbox[data-addon-id="${id}"]`);
+    const option = root.querySelector(`.addons-dropdown-option[data-addon-id="${id}"]`);
+    if (!checkbox || checkbox.getAttribute('data-disabled-by') !== 'sit-stand') return;
+    checkbox.disabled = false;
+    checkbox.removeAttribute('data-disabled-by');
+    if (checkbox.getAttribute('data-tooltip') === 'Waterfall edges are available with static bases only') {
+      checkbox.removeAttribute('data-tooltip');
+    }
+    if (option) {
+      option.classList.remove('disabled');
+      option.removeAttribute('aria-disabled');
+      if (option.getAttribute('data-disabled-by') === 'sit-stand') option.removeAttribute('data-disabled-by');
+      if (option.getAttribute('data-tooltip') === 'Waterfall edges are available with static bases only') {
+        option.removeAttribute('data-tooltip');
+      }
+    }
+  });
   const hasSingle = Array.isArray(addons) && addons.includes('addon-waterfall-single');
   const shouldDisableDependentWaterfalls = !hasSingle;
   ['addon-waterfall-second', 'addon-waterfall-art'].forEach((addonId) => {
@@ -1473,6 +1514,30 @@ const EDGE_CORNER_ADDONS = [
   'addon-rounded-corners',
   'addon-angled-corners'
 ];
+
+function stripSitStandWaterfallAddons(appState = state) {
+  const options = appState && appState.selections && appState.selections.options;
+  if (!options || options.legs !== 'leg-sit-stand' || !Array.isArray(options.addon)) return false;
+  const waterfallAddonIds = new Set(['addon-waterfall-single', 'addon-waterfall-second', 'addon-waterfall-art']);
+  const nextAddons = options.addon.filter((addonId) => !waterfallAddonIds.has(addonId));
+  if (nextAddons.length === options.addon.length) return false;
+  setState({
+    selections: {
+      ...state.selections,
+      options: {
+        ...state.selections.options,
+        addon: nextAddons
+      }
+    }
+  });
+  return true;
+}
+
+function isSitStandSizeSupported(dimensionsDetail = {}) {
+  const length = Number(dimensionsDetail.length);
+  const width = Number(dimensionsDetail.width);
+  return (!Number.isFinite(length) || length <= 84) && (!Number.isFinite(width) || width <= 42);
+}
 
 function isLowerShelfAddonContextValid(appState) {
   const modelId = appState && appState.selections && appState.selections.model;
@@ -1691,6 +1756,7 @@ async function updateLegsOptionsForModel(modelId, allLegs, allTubeSizes, designI
   // Recompute tube size constraints based on current leg selection
   try {
     recomputeTubeSizeConstraints();
+    recomputeLegSizeConstraints(state);
   } catch (e) {
     log.warn('Failed to recompute constraints', e);
   }
@@ -1876,6 +1942,17 @@ document.addEventListener('option-selected', async (ev) => {
     const nextSelections = { ...state.selections, options: newOptions };
     if (ev.detail && ev.detail.payload) nextSelections.dimensionsDetail = ev.detail.payload;
     else nextSelections.dimensionsDetail = null;
+    if (
+      nextSelections.model === 'mdl-desk'
+      && newOptions.legs === 'leg-sit-stand'
+      && !isSitStandSizeSupported(nextSelections.dimensionsDetail || {})
+    ) {
+      delete newOptions.legs;
+      delete newOptions['tube-size'];
+      delete newOptions['leg-finish'];
+      document.querySelector('.option-card[data-category="legs"][data-id="leg-sit-stand"]')?.setAttribute('aria-pressed', 'false');
+      updateLegsUIVisibility('');
+    }
     setState({ selections: nextSelections });
     const p = await computePrice(state);
     const from = state.pricing.total || state.pricing.base;
@@ -1884,6 +1961,7 @@ document.addEventListener('option-selected', async (ev) => {
     updateLegPricingUI(state);
     try {
       recomputeTubeSizeConstraints(state);
+      recomputeLegSizeConstraints(state);
     } catch (e) {
       log.warn('Failed to recompute tube size constraints after dimensions update', e);
     }
@@ -1893,8 +1971,10 @@ document.addEventListener('option-selected', async (ev) => {
     // update selections first and then recompute price via computePrice
     setState({ selections: { ...state.selections, options: newOptions } });
     if (category === 'legs') {
+      stripSitStandWaterfallAddons(state);
       stripInvalidLowerShelfAddon(state);
       updateLowerShelfAddonAvailability(state);
+      updateWaterfallAddonAvailability(state);
     }
     const p = await computePrice(state);
     const from = state.pricing.total || state.pricing.base;
@@ -2316,7 +2396,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 console.log('%c✓ WoodLab Configurator loaded successfully', 'color: #10b981; font-weight: bold; font-size: 12px;');
 console.log('Last updated: 2026-08-16 08:56');
 console.log('App ver: 1.0.3');
-console.log('Edit ver: 772');
+console.log('Edit ver: 777');
   console.log('Config export: run exportConfig() in the console to print JSON for copy/paste.');
   console.log('Viewer debug: after 3D preview loads, run WLViewerDebug.enable() // WLViewerDebug.disable() to toggle debug mode.');
 });
