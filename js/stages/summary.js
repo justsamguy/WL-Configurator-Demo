@@ -359,6 +359,27 @@ const POWER_STRIP_SPECS = {
   }
 };
 
+const MONITOR_ARM_SPECS = {
+  'addon-monitor-arms-single': {
+    capacity: '2.2–33 lb',
+    vesa: '75 × 75 mm or 100 × 100 mm',
+    finish: 'Satin Black',
+    adjustment: 'Gas spring; up to 23.5 in reach; 360° base rotation; VESA plate rotates 180° for portrait or landscape viewing'
+  },
+  'addon-monitor-arms-two-single': {
+    capacity: '2.2–33 lb per arm',
+    vesa: '75 × 75 mm or 100 × 100 mm',
+    finish: 'Satin Black',
+    adjustment: 'Gas spring per arm; up to 23.5 in reach; 360° base rotation; VESA plate rotates 180° for portrait or landscape viewing'
+  },
+  'addon-monitor-arms-dual': {
+    capacity: '2.2–33 lb per monitor',
+    vesa: '75 × 75 mm or 100 × 100 mm',
+    finish: 'Satin Black',
+    adjustment: 'Gas spring per arm; up to 23.5 in reach; each arm rotates about 270°; VESA plates rotate 180° for portrait or landscape viewing'
+  }
+};
+
 const LIGHTING_SPECS_BY_ID = {
   'addon-lighting-white': {
     voltage: '24V',
@@ -1705,6 +1726,9 @@ async function exportPdf() {
   const powerStripId = addons.find(id => POWER_STRIP_SPECS[id]);
   const powerStripEntry = powerStripId && summaryData ? summaryData.addons.get(powerStripId) : null;
   const powerStripTitle = powerStripEntry ? powerStripEntry.title : 'Power Strip';
+  const monitorArmId = addons.find(id => MONITOR_ARM_SPECS[id]);
+  const monitorArmEntry = monitorArmId && summaryData ? summaryData.addons.get(monitorArmId) : null;
+  const monitorArmTitle = monitorArmEntry ? monitorArmEntry.title : 'Monitor Arm';
   const lightingAddonId = addons.find(id => id && id.startsWith('addon-lighting-'));
   const lightingEntry = lightingAddonId && summaryData ? summaryData.addons.get(lightingAddonId) : null;
   const lightingTitle = lightingEntry ? lightingEntry.title : 'Lighting';
@@ -1724,6 +1748,7 @@ async function exportPdf() {
     addons.includes('addon-embedded-logo') ||
     addons.includes('addon-live-edge') ||
     addons.includes('addon-lower-shelf') ||
+    !!monitorArmId ||
     !!powerStripId ||
     !!lightingAddonId ||
     !!edgeDetailLabel;
@@ -1756,6 +1781,14 @@ async function exportPdf() {
         addTechRow('Power rail length', powerStripSpecs.railLength);
         addTechRow('Power rail color', powerStripSpecs.color);
       }
+    }
+    if (monitorArmId) {
+      const monitorArmSpecs = MONITOR_ARM_SPECS[monitorArmId];
+      addTechRow('Monitor arm option', monitorArmTitle);
+      addTechRow('Monitor capacity', monitorArmSpecs.capacity);
+      addTechRow('Monitor VESA compatibility', monitorArmSpecs.vesa);
+      addTechRow('Monitor arm finish', monitorArmSpecs.finish);
+      addTechRow('Monitor arm adjustment', monitorArmSpecs.adjustment);
     }
     if (addons.includes('addon-wireless-charging')) {
       addTechRow('Wireless charging input', 'Up to 20W');

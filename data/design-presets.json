@@ -321,11 +321,11 @@
   {
     "id": "preset-desk-elm-grey-sit-stand",
     "title": "Elm Grey River Sit/Stand Desk",
-    "description": "72 × 36 American Elm river desk with a sit/stand base.",
-    "image": "assets/images/Black Walnut Blue River Sit-Stand Desk.webp",
+    "description": "72 × 36 Black Walnut river desk with a sit/stand base.",
+    "image": "assets/images/Black Walnut Multi-Grey Sit-Stand Desk.webp",
     "modelId": "mdl-desk",
     "designId": "des-river",
-    "selections": { "material": "mat-03", "color": "color-03", "color-gradient": "color-gradient-01", "finish-coating": "fin-coat-02", "finish-sheen": "fin-sheen-02", "finish-tint": "fin-tint-01", "dimensions": "dim-desk-72x36", "legs": "leg-sit-stand" },
+    "selections": { "material": "mat-01", "color": "color-03", "color-gradient": "color-gradient-01", "finish-coating": "fin-coat-02", "finish-sheen": "fin-sheen-02", "finish-tint": "fin-tint-01", "dimensions": "dim-desk-72x36", "legs": "leg-sit-stand" },
     "dimensionsDetail": { "length": 72, "width": 36, "height": "standard", "heightCustom": null, "presetId": "dim-desk-72x36" },
     "addons": []
   },
