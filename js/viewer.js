@@ -2243,6 +2243,15 @@ function normalizeRenderablePart(partConfig = {}, index = 0) {
     legId: typeof resolvedPartConfig.legId === 'string' && resolvedPartConfig.legId.trim()
       ? resolvedPartConfig.legId.trim()
       : '',
+    preserveFrameScale: resolvedPartConfig.preserveFrameScale === true,
+    scaleLengthWithTabletop: resolvedPartConfig.scaleLengthWithTabletop === true,
+    endSetback: Number.isFinite(Number(resolvedPartConfig.endSetback))
+      ? Number(resolvedPartConfig.endSetback)
+      : null,
+    maxLength: Number.isFinite(Number(resolvedPartConfig.maxLength))
+      ? Number(resolvedPartConfig.maxLength)
+      : null,
+    preserveMaterial: resolvedPartConfig.preserveMaterial === true,
     tubeFallbackScale: Number.isFinite(Number(resolvedPartConfig.tubeFallbackScale))
       ? Number(resolvedPartConfig.tubeFallbackScale)
       : 1,
