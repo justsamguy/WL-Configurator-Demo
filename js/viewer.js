@@ -76,6 +76,11 @@ const COLOR_GRADIENT_LIGHT_CENTER_ID = 'color-gradient-02';
 const COLOR_GRADIENT_SINGLE_COLOR_ID = 'color-gradient-04';
 const VIEWER_SINGLE_COLOR_RENDERED_COLOR_IDS = new Set(['color-06', 'color-07', 'color-08']);
 const LEG_FINISH_CUSTOM_ID = 'leg-finish-08';
+const MONITOR_ARM_ADDON_IDS = new Set([
+  'addon-monitor-arms-single',
+  'addon-monitor-arms-two-single',
+  'addon-monitor-arms-dual'
+]);
 const LEG_CUBE_ID = 'leg-sample-02';
 const LEG_TRIPOD_ID = 'leg-sample-08';
 const LEG_PAIR_COUNT_THRESHOLD = 130;
@@ -464,6 +469,9 @@ function buildLegRenderableParts(legCatalog = {}, selectionContext = {}) {
       layout: 'single-center',
       legId: selectionContext.legId,
       preserveFrameScale: definition.preserveFrameScale === true,
+      scaleLengthWithTabletop: definition.scaleLengthWithTabletop === true,
+      endSetback: Number(definition.endSetback),
+      maxLength: Number(definition.maxLength),
       preserveMaterial: definition.preserveMaterial === true,
       assetPath: variant.assetPath,
       tubeFallbackScale
@@ -1200,11 +1208,29 @@ function computeLegTransform(partRoot, baseState, scaleMap, unitsPerInch, select
 
   const partConfig = getPartConfig(partRoot);
   if (partConfig.preserveFrameScale) {
+    const selectedDimensions = scaleMap && scaleMap.selectedDimensions ? scaleMap.selectedDimensions : {};
     const metrics = getObjectMetrics(partRoot);
     if (!metrics) return;
-    partRoot.position.x += -metrics.center.x;
-    partRoot.position.y += -metrics.min.y;
-    partRoot.position.z += -metrics.center.z;
+    if (partConfig.scaleLengthWithTabletop) {
+      const tabletopLength = Number(selectedDimensions.length);
+      const endSetback = Number(partConfig.endSetback);
+      const maxLength = Number(partConfig.maxLength);
+      const baseSpanZ = getPartSpan(baseState.metrics, 'z');
+      const requestedLength = Number.isFinite(tabletopLength) && Number.isFinite(endSetback)
+        ? Math.max(0, tabletopLength - (endSetback * 2))
+        : null;
+      const targetLength = Number.isFinite(maxLength) && maxLength > 0 && Number.isFinite(requestedLength)
+        ? Math.min(requestedLength, maxLength)
+        : requestedLength;
+      if (Number.isFinite(targetLength) && targetLength > 0 && Number.isFinite(baseSpanZ) && baseSpanZ > 0) {
+        partRoot.scale.z = baseState.scale.z * ((targetLength * unitsPerInch) / baseSpanZ);
+      }
+    }
+    const scaledMetrics = getObjectMetrics(partRoot);
+    if (!scaledMetrics) return;
+    partRoot.position.x += -scaledMetrics.center.x;
+    partRoot.position.y += -scaledMetrics.min.y;
+    partRoot.position.z += -scaledMetrics.center.z;
     return;
   }
   const selectedDimensions = scaleMap && scaleMap.selectedDimensions
@@ -3424,6 +3450,18 @@ function collectViewerSelectionNotices(manifest = {}, modelId) {
   if (legNotice) pushViewerNotice(notices, legNotice.title, legNotice.reason, legNotice.selectionNames, legNotice.selectionOptions);
 
   const selectedAddons = Array.isArray(options.addon) ? options.addon : [];
+  if (selectedAddons.some((addonId) => MONITOR_ARM_ADDON_IDS.has(addonId))) {
+    const monitorArmIds = selectedAddons.filter((addonId) => MONITOR_ARM_ADDON_IDS.has(addonId));
+    const monitorArmNames = monitorArmIds
+      .map((addonId) => getOptionDisplayName('addon', addonId, 'Monitor arm'));
+    pushViewerNotice(
+      notices,
+      'Monitor arms',
+      'Monitor arms are installed to spec and are not shown in the 3D viewer.',
+      monitorArmNames,
+      monitorArmIds.map((addonId) => createViewerNoticeOption(getOptionDisplayName('addon', addonId, 'Monitor arm'), 6, addonId))
+    );
+  }
   if (selectedAddons.includes(WATERFALL_ART_ADDON_ID)) {
     pushViewerNotice(
       notices,
@@ -3793,6 +3831,9 @@ async function buildRenderAsset(partConfig, index = 0) {
     layout: partConfig.layout || '',
     legId: partConfig.legId || '',
     preserveFrameScale: partConfig.preserveFrameScale === true,
+    scaleLengthWithTabletop: partConfig.scaleLengthWithTabletop === true,
+    endSetback: Number(partConfig.endSetback),
+    maxLength: Number(partConfig.maxLength),
     preserveMaterial: partConfig.preserveMaterial === true,
     tubeFallbackScale: Number.isFinite(Number(partConfig.tubeFallbackScale))
       ? Number(partConfig.tubeFallbackScale)

@@ -1215,7 +1215,7 @@ if (typeof window !== 'undefined') {
 import { populateSummaryPanel } from './stages/summary.js';
 import { updateAllIndicators } from './stages/addons.js';
 import { getVisibleLegs, getAvailableTubeSizes } from './stages/legCompatibility.js';
-import { recomputeLegSizeConstraints, recomputeTubeSizeConstraints, updateLegsUIVisibility } from './stages/legs.js';
+import { recomputeLegFinishConstraints, recomputeLegSizeConstraints, recomputeTubeSizeConstraints, updateLegsUIVisibility } from './stages/legs.js';
 
 // Listen for state changes to update UI
 document.addEventListener('statechange', (ev) => {
@@ -1757,6 +1757,7 @@ async function updateLegsOptionsForModel(modelId, allLegs, allTubeSizes, designI
   try {
     recomputeTubeSizeConstraints();
     recomputeLegSizeConstraints(state);
+    recomputeLegFinishConstraints(state);
   } catch (e) {
     log.warn('Failed to recompute constraints', e);
   }
@@ -1962,14 +1963,29 @@ document.addEventListener('option-selected', async (ev) => {
     try {
       recomputeTubeSizeConstraints(state);
       recomputeLegSizeConstraints(state);
+      recomputeLegFinishConstraints(state);
     } catch (e) {
       log.warn('Failed to recompute tube size constraints after dimensions update', e);
     }
   }
   else if (category) {
     const newOptions = { ...state.selections.options, [category]: id };
+    const nextSelections = { ...state.selections, options: newOptions };
+    if (category === 'legs' && id === 'leg-sit-stand') {
+      delete newOptions['tube-size'];
+      if (newOptions['leg-finish'] && !['leg-finish-02', 'leg-finish-08'].includes(newOptions['leg-finish'])) {
+        delete newOptions['leg-finish'];
+      }
+      if (nextSelections.dimensionsDetail) {
+        nextSelections.dimensionsDetail = {
+          ...nextSelections.dimensionsDetail,
+          height: 'standard',
+          heightCustom: null
+        };
+      }
+    }
     // update selections first and then recompute price via computePrice
-    setState({ selections: { ...state.selections, options: newOptions } });
+    setState({ selections: nextSelections });
     if (category === 'legs') {
       stripSitStandWaterfallAddons(state);
       stripInvalidLowerShelfAddon(state);
@@ -1980,6 +1996,13 @@ document.addEventListener('option-selected', async (ev) => {
     const from = state.pricing.total || state.pricing.base;
     animatePrice(from, p.total, 300, (val) => updatePriceUI(val));
     setState({ pricing: { ...state.pricing, extras: p.extras, total: p.total } });
+    if (category === 'legs') {
+      try {
+        recomputeLegFinishConstraints(state);
+      } catch (e) {
+        log.warn('Failed to recompute leg finish constraints after leg selection', e);
+      }
+    }
   }
 });
 
@@ -2396,7 +2419,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 console.log('%c✓ WoodLab Configurator loaded successfully', 'color: #10b981; font-weight: bold; font-size: 12px;');
 console.log('Last updated: 2026-08-16 08:56');
 console.log('App ver: 1.0.3');
-console.log('Edit ver: 781');
+console.log('Edit ver: 782');
   console.log('Config export: run exportConfig() in the console to print JSON for copy/paste.');
   console.log('Viewer debug: after 3D preview loads, run WLViewerDebug.enable() // WLViewerDebug.disable() to toggle debug mode.');
 });

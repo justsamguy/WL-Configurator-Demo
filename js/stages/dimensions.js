@@ -207,12 +207,17 @@ function getHeightOptionCards() {
   const selectedModel = getSelectedModelId();
   const standardHeight = Number(heightConstraints.standard);
   const barHeight = Number(heightConstraints.bar);
+  const sitStandSelected = selectedModel === 'mdl-desk'
+    && state?.selections?.options?.legs === 'leg-sit-stand';
+  const disabledTooltip = sitStandSelected ? 'Sit/stand base selected' : '';
   const options = [{
     id: 'standard',
     title: selectedModel === 'mdl-desk' ? 'Sitting Height' : 'Standard',
     subtitle: Number.isFinite(standardHeight) ? `(${standardHeight}″)` : '',
     price: 0,
-    image: 'assets/images/Generated Sitting Height.png'
+    image: 'assets/images/Generated Sitting Height.png',
+    disabled: sitStandSelected,
+    tooltip: disabledTooltip
   }];
 
   if (
@@ -225,7 +230,9 @@ function getHeightOptionCards() {
       title: selectedModel === 'mdl-desk' ? 'Standing Height' : 'Bar Height',
       subtitle: `(${barHeight}″)`,
       price: 120,
-      image: 'assets/images/Generated Standing Height.png'
+      image: 'assets/images/Generated Standing Height.png',
+      disabled: sitStandSelected,
+      tooltip: disabledTooltip
     });
   }
 
@@ -234,7 +241,9 @@ function getHeightOptionCards() {
     title: 'Custom',
     subtitle: '(+$250)',
     price: 250,
-    image: CUSTOM_HEIGHT_IMAGE
+    image: CUSTOM_HEIGHT_IMAGE,
+    disabled: sitStandSelected,
+    tooltip: disabledTooltip
   });
 
   return options;
@@ -257,6 +266,11 @@ function getDefaultCustomHeightValue() {
 }
 
 function normalizeHeightSelectionForModel() {
+  if (getSelectedModelId() === 'mdl-desk' && state?.selections?.options?.legs === 'leg-sit-stand') {
+    currentDimensions.height = 'standard';
+    currentDimensions.heightCustom = null;
+    return;
+  }
   const availableOptions = getHeightOptionCards();
   const availableIds = new Set(availableOptions.map((option) => option.id));
   const currentHeight = currentDimensions.height;
@@ -539,6 +553,9 @@ function updateApplyButtonState() {
 
 // Calculate height price adjustment based on current height selection
 function getHeightPrice() {
+  if (getSelectedModelId() === 'mdl-desk' && state?.selections?.options?.legs === 'leg-sit-stand') {
+    return 0;
+  }
   if (currentDimensions.height === 'bar') {
     return 120;
   } else if (currentDimensions.height === 'custom') {
@@ -864,10 +881,17 @@ function initHeightButtons() {
     button.innerHTML = `
       ${height.image ? `<img src="${height.image}" alt="${height.title}" class="w-full h-24 object-cover rounded-t mb-2" draggable="false">` : ''}
       <div class="title">${height.title} ${height.subtitle}</div>
-      <div class="description">+$${height.price}</div>
+      <div class="description">${height.disabled ? height.tooltip : `+$${height.price}`}</div>
     `;
+    if (height.disabled) {
+      button.disabled = true;
+      button.setAttribute('aria-disabled', 'true');
+      button.setAttribute('data-tooltip', height.tooltip);
+      button.classList.add('disabled');
+    }
     
     button.addEventListener('click', () => {
+      if (button.disabled) return;
       selectHeight(height.id);
     });
     
@@ -1007,10 +1031,10 @@ export function restoreFromState(appState) {
       lastKnownModel = currentModel;
       lastKnownDesign = currentDesign;
       initPresets();
-      initHeightButtons();
     }
     
     initializeFromState(appState);
+    initHeightButtons();
     updateUIControls();
   } catch (e) {
     log.warn('Failed to restore dimensions from state', e);

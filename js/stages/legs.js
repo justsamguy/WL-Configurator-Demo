@@ -13,6 +13,8 @@ let lastKnownModel = null; // Track the model to detect changes
 const SIT_STAND_LEG_ID = 'leg-sit-stand';
 const SIT_STAND_MAX_LENGTH = 84;
 const SIT_STAND_MAX_WIDTH = 42;
+const SIT_STAND_ALLOWED_LEG_FINISH_IDS = new Set(['leg-finish-02', 'leg-finish-08']);
+const SIT_STAND_FINISH_TOOLTIP = "You can pick any color as long as it's black!";
 
 function getSitStandSizeTooltip(appState = state) {
   const selections = appState && appState.selections ? appState.selections : {};
@@ -54,6 +56,30 @@ export function recomputeLegSizeConstraints(appState = state) {
     sitStandCard.removeAttribute('data-tooltip');
     sitStandCard.classList.remove('disabled');
   }
+}
+
+/** Limit catalog sit/stand bases to their available black or custom finishes. */
+export function recomputeLegFinishConstraints(appState = state) {
+  const selectedLegId = appState?.selections?.options?.legs;
+  const restrictToSitStandFinishes = selectedLegId === SIT_STAND_LEG_ID;
+
+  document.querySelectorAll('.option-card[data-category="leg-finish"]').forEach((card) => {
+    const id = card.getAttribute('data-id');
+    const controlledBySitStand = card.getAttribute('data-disabled-by') === 'sit-stand-finish';
+    if (restrictToSitStandFinishes && !SIT_STAND_ALLOWED_LEG_FINISH_IDS.has(id)) {
+      card.setAttribute('disabled', 'true');
+      card.setAttribute('aria-disabled', 'true');
+      card.setAttribute('data-disabled-by', 'sit-stand-finish');
+      card.setAttribute('data-tooltip', SIT_STAND_FINISH_TOOLTIP);
+      card.classList.add('disabled');
+    } else if (controlledBySitStand) {
+      card.removeAttribute('disabled');
+      card.removeAttribute('aria-disabled');
+      card.removeAttribute('data-disabled-by');
+      card.removeAttribute('data-tooltip');
+      card.classList.remove('disabled');
+    }
+  });
 }
 
 /**
@@ -287,6 +313,7 @@ export function restoreFromState(appState) {
     // Recompute constraints after restoring
     recomputeTubeSizeConstraints(appState);
     recomputeLegSizeConstraints(appState);
+    recomputeLegFinishConstraints(appState);
   } catch (e) { /* ignore */ }
 }
 
@@ -323,4 +350,4 @@ export function updateLegsUIVisibility(legId) {
   }
 }
 
-export default { init, restoreFromState, updateLegsUIVisibility, recomputeTubeSizeConstraints, recomputeLegSizeConstraints };
+export default { init, restoreFromState, updateLegsUIVisibility, recomputeTubeSizeConstraints, recomputeLegSizeConstraints, recomputeLegFinishConstraints };

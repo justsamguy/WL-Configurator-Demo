@@ -26,6 +26,7 @@ Chairs are hidden by default.
 - Add Desk model.
     - Add Sit-Stand Base option.
     - Add Monitor Arms Addon.
+- Audit configurator pricing so tabletop-only and tabletop-with-legs configurations use the correct cost breakdown.
 - Unhide Keystone option for conference tables and add dimension handling.
 ## v2.0
 - Rebuild app in React.js to allow for updates to be pushed to branches and immediately reflect in-browser. (Confirm if this will happen on the internet because of browser caching.)

@@ -119,6 +119,9 @@
         "layout": "single-center",
         "allowThirdLeg": false,
         "preserveFrameScale": true,
+        "scaleLengthWithTabletop": true,
+        "endSetback": 6,
+        "maxLength": 72,
         "preserveMaterial": true,
         "variants": [
           {

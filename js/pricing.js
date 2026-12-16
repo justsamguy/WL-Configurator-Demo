@@ -106,7 +106,9 @@ function resolveDimensionPricing(state, dimensionsData) {
   }
 
   const heightSelection = (detail && detail.height) || (matchedPreset && matchedPreset.height) || 'standard';
-  const heightPrice = getHeightPriceForSelection(heightSelection);
+  const sitStandSelected = modelId === 'mdl-desk'
+    && state.selections?.options?.legs === 'leg-sit-stand';
+  const heightPrice = sitStandSelected ? 0 : getHeightPriceForSelection(heightSelection);
   let basePrice = 0;
 
   if (matchedPreset) {
@@ -126,7 +128,16 @@ function resolveDimensionPricing(state, dimensionsData) {
     log.debug('dimensions', { modelId, presetId, basePrice, heightPrice, oversizeCharge, total, detail });
   }
 
-  return { price: total, label: formatDimensionLabel(detail, matchedPreset) };
+  const dimensionLabel = formatDimensionLabel(
+    sitStandSelected && detail ? { ...detail, height: null, heightCustom: null } : detail,
+    matchedPreset
+  );
+  return {
+    price: total,
+    label: sitStandSelected
+      ? (dimensionLabel ? `${dimensionLabel}, sit/stand base` : 'Sit/stand base')
+      : dimensionLabel
+  };
 }
 
 // Calculate dimension price based on model and selected dimensions

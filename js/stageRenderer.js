@@ -396,6 +396,15 @@ function reorderAddonGroupsForModel(groups = [], modelId = '') {
     ordered.splice(targetAfterIndex + 1, 0, moved);
   };
 
+  const moveBefore = (titleToMove, beforeTitle) => {
+    const fromIndex = ordered.findIndex(group => group && group.title === titleToMove);
+    const beforeIndex = ordered.findIndex(group => group && group.title === beforeTitle);
+    if (fromIndex === -1 || beforeIndex === -1 || fromIndex === beforeIndex - 1) return;
+    const [moved] = ordered.splice(fromIndex, 1);
+    const targetBeforeIndex = ordered.findIndex(group => group && group.title === beforeTitle);
+    ordered.splice(targetBeforeIndex, 0, moved);
+  };
+
   const moveToIndex = (titleToMove, targetIndex) => {
     const fromIndex = ordered.findIndex(group => group && group.title === titleToMove);
     if (fromIndex === -1 || fromIndex === targetIndex) return;
@@ -410,7 +419,7 @@ function reorderAddonGroupsForModel(groups = [], modelId = '') {
   } else if (modelId === 'mdl-dining') {
     moveToIndex('Custom River Design', 1);
   } else if (modelId === 'mdl-desk') {
-    moveAfter('Monitor Arms', 'Tech');
+    moveBefore('Monitor Arms', 'Tech');
   }
 
   return ordered;
@@ -667,6 +676,9 @@ export function renderAddonsDropdown(container, data = [], currentState = {}) {
       if (group.title === 'Edge Profiles') {
         tilesContainer.classList.add('addons-edge-profile-tiles');
       }
+      if (group.title === 'Monitor Arms') {
+        tilesContainer.classList.add('addons-monitor-arms-tiles');
+      }
       if (group.layout === 'scroll') {
         tilesContainer.classList.add('addons-tiles-scroll');
       }
@@ -732,6 +744,12 @@ export function renderAddonsDropdown(container, data = [], currentState = {}) {
           optionPrice.textContent = formatPriceLabel(option.price);
 
           btn.appendChild(label);
+          if (group.title === 'Monitor Arms' && option.description) {
+            const description = document.createElement('div');
+            description.className = 'addons-tile-description';
+            description.textContent = option.description;
+            btn.appendChild(description);
+          }
           btn.appendChild(optionPrice);
           applyTestingDisabledState(btn, option);
           tilesContainer.appendChild(btn);
