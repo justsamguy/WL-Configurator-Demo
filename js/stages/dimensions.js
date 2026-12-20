@@ -162,6 +162,11 @@ function getConstraints() {
       length: { min: 72, max: 200, step: 12, unit: "in" },
       width: { min: 36, max: 75, step: 6, unit: "in" },
       height: { min: 26, max: 42, standard: 30, bar: 36, unit: "in" }
+    },
+    'mdl-desk': {
+      length: { min: 60, max: 120, step: 12, unit: "in" },
+      width: { min: 24, max: 50, step: 6, unit: "in" },
+      height: { min: 26, max: 52, standard: 30, bar: 42, unit: "in" }
     }
   };
 
@@ -202,12 +207,17 @@ function getHeightOptionCards() {
   const selectedModel = getSelectedModelId();
   const standardHeight = Number(heightConstraints.standard);
   const barHeight = Number(heightConstraints.bar);
+  const sitStandSelected = selectedModel === 'mdl-desk'
+    && state?.selections?.options?.legs === 'leg-sit-stand';
+  const disabledTooltip = sitStandSelected ? 'Sit/stand base selected' : '';
   const options = [{
     id: 'standard',
-    title: 'Standard',
+    title: selectedModel === 'mdl-desk' ? 'Sitting Height' : 'Standard',
     subtitle: Number.isFinite(standardHeight) ? `(${standardHeight}″)` : '',
     price: 0,
-    image: 'assets/images/Generated Sitting Height.png'
+    image: 'assets/images/Generated Sitting Height.png',
+    disabled: sitStandSelected,
+    tooltip: disabledTooltip
   }];
 
   if (
@@ -217,10 +227,12 @@ function getHeightOptionCards() {
   ) {
     options.push({
       id: 'bar',
-      title: 'Bar Height',
+      title: selectedModel === 'mdl-desk' ? 'Standing Height' : 'Bar Height',
       subtitle: `(${barHeight}″)`,
       price: 120,
-      image: 'assets/images/Generated Standing Height.png'
+      image: 'assets/images/Generated Standing Height.png',
+      disabled: sitStandSelected,
+      tooltip: disabledTooltip
     });
   }
 
@@ -229,7 +241,9 @@ function getHeightOptionCards() {
     title: 'Custom',
     subtitle: '(+$250)',
     price: 250,
-    image: CUSTOM_HEIGHT_IMAGE
+    image: CUSTOM_HEIGHT_IMAGE,
+    disabled: sitStandSelected,
+    tooltip: disabledTooltip
   });
 
   return options;
@@ -252,6 +266,11 @@ function getDefaultCustomHeightValue() {
 }
 
 function normalizeHeightSelectionForModel() {
+  if (getSelectedModelId() === 'mdl-desk' && state?.selections?.options?.legs === 'leg-sit-stand') {
+    currentDimensions.height = 'standard';
+    currentDimensions.heightCustom = null;
+    return;
+  }
   const availableOptions = getHeightOptionCards();
   const availableIds = new Set(availableOptions.map((option) => option.id));
   const currentHeight = currentDimensions.height;
@@ -534,6 +553,9 @@ function updateApplyButtonState() {
 
 // Calculate height price adjustment based on current height selection
 function getHeightPrice() {
+  if (getSelectedModelId() === 'mdl-desk' && state?.selections?.options?.legs === 'leg-sit-stand') {
+    return 0;
+  }
   if (currentDimensions.height === 'bar') {
     return 120;
   } else if (currentDimensions.height === 'custom') {
@@ -587,7 +609,8 @@ function filterPresetsByModel(presets) {
   // Model-specific preset exclusions
   const modelExclusions = {
     'mdl-coffee': ['dim-preset-01', 'dim-preset-02', 'dim-preset-03'], // Hide 4-6, 6-8, 8-10 seaters for coffee tables
-    'mdl-conference': ['dim-preset-01'] // Hide 4-6 seater for conference tables
+    'mdl-conference': ['dim-preset-01'], // Hide 4-6 seater for conference tables
+    'mdl-desk': dimensionsData.presets.filter((preset) => !Array.isArray(preset.modelScope) || !preset.modelScope.includes('mdl-desk')).map((preset) => preset.id)
   };
 
   const excludedIds = modelExclusions[selectedModel] || [];
@@ -858,10 +881,17 @@ function initHeightButtons() {
     button.innerHTML = `
       ${height.image ? `<img src="${height.image}" alt="${height.title}" class="w-full h-24 object-cover rounded-t mb-2" draggable="false">` : ''}
       <div class="title">${height.title} ${height.subtitle}</div>
-      <div class="description">+$${height.price}</div>
+      <div class="description">${height.disabled ? height.tooltip : `+$${height.price}`}</div>
     `;
+    if (height.disabled) {
+      button.disabled = true;
+      button.setAttribute('aria-disabled', 'true');
+      button.setAttribute('data-tooltip', height.tooltip);
+      button.classList.add('disabled');
+    }
     
     button.addEventListener('click', () => {
+      if (button.disabled) return;
       selectHeight(height.id);
     });
     
@@ -1001,10 +1031,10 @@ export function restoreFromState(appState) {
       lastKnownModel = currentModel;
       lastKnownDesign = currentDesign;
       initPresets();
-      initHeightButtons();
     }
     
     initializeFromState(appState);
+    initHeightButtons();
     updateUIControls();
   } catch (e) {
     log.warn('Failed to restore dimensions from state', e);

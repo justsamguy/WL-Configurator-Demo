@@ -10,13 +10,85 @@ const log = createLogger('Legs');
 
 let lastKnownModel = null; // Track the model to detect changes
 
+const SIT_STAND_LEG_ID = 'leg-sit-stand';
+const SIT_STAND_MAX_LENGTH = 84;
+const SIT_STAND_MAX_WIDTH = 42;
+const SIT_STAND_ALLOWED_LEG_FINISH_IDS = new Set(['leg-finish-02', 'leg-finish-08']);
+const SIT_STAND_FINISH_TOOLTIP = "You can pick any color as long as it's black!";
+
+function getSitStandSizeTooltip(appState = state) {
+  const selections = appState && appState.selections ? appState.selections : {};
+  if (selections.model !== 'mdl-desk') return '';
+
+  const detail = selections.dimensionsDetail || {};
+  const length = Number(detail.length);
+  const width = Number(detail.width);
+  if (!Number.isFinite(length) || !Number.isFinite(width)) return '';
+
+  if (length > SIT_STAND_MAX_LENGTH) {
+    return `Adjustable desks over ${SIT_STAND_MAX_LENGTH} in long require a custom solution.`;
+  }
+  if (width > SIT_STAND_MAX_WIDTH) {
+    return `Adjustable desks over ${SIT_STAND_MAX_WIDTH} in wide require a custom solution.`;
+  }
+  return '';
+}
+
+/** Keep the catalog sit/stand frame selectable only for its approved top sizes. */
+export function recomputeLegSizeConstraints(appState = state) {
+  const sitStandCard = document.querySelector(`.option-card[data-category="legs"][data-id="${SIT_STAND_LEG_ID}"]`);
+  if (!sitStandCard) return;
+
+  const tooltip = getSitStandSizeTooltip(appState);
+  if (tooltip) {
+    sitStandCard.setAttribute('disabled', 'true');
+    sitStandCard.setAttribute('aria-disabled', 'true');
+    sitStandCard.setAttribute('data-disabled-by', 'sit-stand-size');
+    sitStandCard.setAttribute('data-tooltip', tooltip);
+    sitStandCard.classList.add('disabled');
+    return;
+  }
+
+  if (sitStandCard.getAttribute('data-disabled-by') === 'sit-stand-size') {
+    sitStandCard.removeAttribute('disabled');
+    sitStandCard.removeAttribute('aria-disabled');
+    sitStandCard.removeAttribute('data-disabled-by');
+    sitStandCard.removeAttribute('data-tooltip');
+    sitStandCard.classList.remove('disabled');
+  }
+}
+
+/** Limit catalog sit/stand bases to their available black or custom finishes. */
+export function recomputeLegFinishConstraints(appState = state) {
+  const selectedLegId = appState?.selections?.options?.legs;
+  const restrictToSitStandFinishes = selectedLegId === SIT_STAND_LEG_ID;
+
+  document.querySelectorAll('.option-card[data-category="leg-finish"]').forEach((card) => {
+    const id = card.getAttribute('data-id');
+    const controlledBySitStand = card.getAttribute('data-disabled-by') === 'sit-stand-finish';
+    if (restrictToSitStandFinishes && !SIT_STAND_ALLOWED_LEG_FINISH_IDS.has(id)) {
+      card.setAttribute('disabled', 'true');
+      card.setAttribute('aria-disabled', 'true');
+      card.setAttribute('data-disabled-by', 'sit-stand-finish');
+      card.setAttribute('data-tooltip', SIT_STAND_FINISH_TOOLTIP);
+      card.classList.add('disabled');
+    } else if (controlledBySitStand) {
+      card.removeAttribute('disabled');
+      card.removeAttribute('aria-disabled');
+      card.removeAttribute('data-disabled-by');
+      card.removeAttribute('data-tooltip');
+      card.classList.remove('disabled');
+    }
+  });
+}
+
 /**
  * Check if tube size is optional for the given leg ID
  * @param {string} legId - The leg option ID
  * @returns {boolean} True if tube size is optional for this leg
  */
 function isTubeSizeOptional(legId) {
-  return legId === 'leg-sample-07' || legId === 'leg-signature'; // Custom/signature legs make tube size optional
+  return legId === 'leg-sample-07' || legId === 'leg-signature' || legId === 'leg-sit-stand'; // Custom, signature, and motorized bases have no selectable tube size
 }
 
 export function init() {
@@ -240,6 +312,8 @@ export function restoreFromState(appState) {
 
     // Recompute constraints after restoring
     recomputeTubeSizeConstraints(appState);
+    recomputeLegSizeConstraints(appState);
+    recomputeLegFinishConstraints(appState);
   } catch (e) { /* ignore */ }
 }
 
@@ -276,4 +350,4 @@ export function updateLegsUIVisibility(legId) {
   }
 }
 
-export default { init, restoreFromState, updateLegsUIVisibility, recomputeTubeSizeConstraints };
+export default { init, restoreFromState, updateLegsUIVisibility, recomputeTubeSizeConstraints, recomputeLegSizeConstraints, recomputeLegFinishConstraints };

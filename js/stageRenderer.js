@@ -380,7 +380,8 @@ const HIDDEN_ADDON_GROUP_TITLES = new Set(['expedited production', 'installation
 function reorderAddonGroupsForModel(groups = [], modelId = '') {
   const visibleGroups = groups.filter(group => {
     const title = (group && group.title ? String(group.title) : '').trim().toLowerCase();
-    return !HIDDEN_ADDON_GROUP_TITLES.has(title);
+    const modelScope = Array.isArray(group && group.modelScope) ? group.modelScope : null;
+    return !HIDDEN_ADDON_GROUP_TITLES.has(title) && (!modelScope || modelScope.includes(modelId));
   });
 
   if (!modelId) return visibleGroups;
@@ -393,6 +394,15 @@ function reorderAddonGroupsForModel(groups = [], modelId = '') {
     const [moved] = ordered.splice(fromIndex, 1);
     const targetAfterIndex = ordered.findIndex(group => group && group.title === afterTitle);
     ordered.splice(targetAfterIndex + 1, 0, moved);
+  };
+
+  const moveBefore = (titleToMove, beforeTitle) => {
+    const fromIndex = ordered.findIndex(group => group && group.title === titleToMove);
+    const beforeIndex = ordered.findIndex(group => group && group.title === beforeTitle);
+    if (fromIndex === -1 || beforeIndex === -1 || fromIndex === beforeIndex - 1) return;
+    const [moved] = ordered.splice(fromIndex, 1);
+    const targetBeforeIndex = ordered.findIndex(group => group && group.title === beforeTitle);
+    ordered.splice(targetBeforeIndex, 0, moved);
   };
 
   const moveToIndex = (titleToMove, targetIndex) => {
@@ -408,6 +418,8 @@ function reorderAddonGroupsForModel(groups = [], modelId = '') {
     moveAfter('Waterfall Edge', 'Glass Top');
   } else if (modelId === 'mdl-dining') {
     moveToIndex('Custom River Design', 1);
+  } else if (modelId === 'mdl-desk') {
+    moveBefore('Monitor Arms', 'Tech');
   }
 
   return ordered;
@@ -664,6 +676,9 @@ export function renderAddonsDropdown(container, data = [], currentState = {}) {
       if (group.title === 'Edge Profiles') {
         tilesContainer.classList.add('addons-edge-profile-tiles');
       }
+      if (group.title === 'Monitor Arms') {
+        tilesContainer.classList.add('addons-monitor-arms-tiles');
+      }
       if (group.layout === 'scroll') {
         tilesContainer.classList.add('addons-tiles-scroll');
       }
@@ -677,6 +692,10 @@ export function renderAddonsDropdown(container, data = [], currentState = {}) {
           btn.setAttribute('data-addon-id', option.id);
           btn.setAttribute('aria-pressed', 'false');
           btn.setAttribute('data-price', option.price || 0);
+          if (group.selection === 'single') {
+            btn.setAttribute('data-addon-mode', 'single');
+            btn.setAttribute('data-addon-group', group.groupId || group.title.toLowerCase().replace(/\s+/g, '-'));
+          }
 
           const currentAddons = currentState.selections.options && currentState.selections.options.addon ? currentState.selections.options.addon : [];
           const hasSquoval = currentAddons.includes('addon-squoval');
@@ -725,6 +744,12 @@ export function renderAddonsDropdown(container, data = [], currentState = {}) {
           optionPrice.textContent = formatPriceLabel(option.price);
 
           btn.appendChild(label);
+          if (group.title === 'Monitor Arms' && option.description) {
+            const description = document.createElement('div');
+            description.className = 'addons-tile-description';
+            description.textContent = option.description;
+            btn.appendChild(description);
+          }
           btn.appendChild(optionPrice);
           applyTestingDisabledState(btn, option);
           tilesContainer.appendChild(btn);
@@ -773,7 +798,7 @@ export function renderAddonsDropdown(container, data = [], currentState = {}) {
             option.id === 'addon-waterfall-single'
             || option.id === 'addon-waterfall-second'
             || option.id === 'addon-waterfall-art'
-          ) && hasSquoval;
+          ) && (hasSquoval || currentLeg === 'leg-sit-stand');
           const requiresWaterfallSingle = (
             option.id === 'addon-waterfall-second'
             || option.id === 'addon-waterfall-art'
@@ -789,7 +814,10 @@ export function renderAddonsDropdown(container, data = [], currentState = {}) {
           if (isDisabled) {
             let incompatibilityTooltip = tooltip;
             let disabledBySource = 'addon-compatibility';
-            if (requiresWaterfallSingle) {
+            if (isWaterfallIncompatible && currentLeg === 'leg-sit-stand') {
+              incompatibilityTooltip = 'Waterfall edges are available with static bases only';
+              disabledBySource = 'sit-stand';
+            } else if (requiresWaterfallSingle) {
               incompatibilityTooltip = 'Select Single Waterfall to enable';
               disabledBySource = 'waterfall';
               checkbox.setAttribute('data-disabled-by', 'waterfall');
