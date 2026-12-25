@@ -10,6 +10,7 @@ import { computePrice, getLegPriceMultiplier, getVisibleLegCount, getWaterfallEd
 import * as dataLoader from './dataLoader.js';
 import { buildExportJSON } from './export.js';
 import { createLogger, setLevel } from './logger.js';
+import { restoreConfigFromUrl, replaceCanonicalConfigUrl, showConfigUrlNotice } from './configUrl.js';
 import { scrollElementToTop } from './ui/scrollAlignment.js';
 import materialsStage from './stages/materials.js';
 import finishStage from './stages/finish.js';
@@ -2457,6 +2458,19 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Initial state update to render the first stage (use setState to dispatch standardized event)
   setState({});
 
+  // Restore shareable URLs before stage initialization so all stage modules receive
+  // one coherent state snapshot rather than a chain of synthetic click events.
+  try {
+    const restored = await restoreConfigFromUrl(dataLoader.loadData, setState);
+    if (restored.restored) {
+      const p = await computePrice(state);
+      setState({ pricing: { ...state.pricing, base: p.base, extras: p.extras, total: p.total } });
+    }
+    showConfigUrlNotice(restored.warnings);
+  } catch (e) {
+    log.warn('Failed to restore configuration from URL', e);
+  }
+
   // Initialize stage manager after header/sidebar components exist
   try {
     const { default: stageManager } = await import('./stageManager.js');
@@ -2470,6 +2484,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   } catch (err) {
     log.warn('Failed to initialize stage manager from main.js', err);
   }
+
+  // URL updates are intentionally installed after hydration so a shared link is
+  // canonicalized once, then tracks normal customer selections without history spam.
+  document.addEventListener('statechange', replaceCanonicalConfigUrl);
+  replaceCanonicalConfigUrl();
 
   // If we loaded the Summary page markup, populate its panel now
   try {

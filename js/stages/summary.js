@@ -1,7 +1,7 @@
 import { state } from '../state.js';
 import { loadData } from '../dataLoader.js';
 import { computePrice, getWaterfallEdgeCount } from '../pricing.js';
-import { buildExportMarkdown } from '../export.js';
+import { buildConfigUrl } from '../configUrl.js';
 import { createLogger } from '../logger.js';
 import {
   getLegWidthForTable,
@@ -1106,14 +1106,13 @@ function setButtonFeedback(btn, successText) {
   }, 2000);
 }
 
-async function copyConfigMarkdown() {
+async function copyConfigLink() {
   const btn = document.getElementById('copy-config');
   try {
-    const markdown = await buildExportMarkdown(state, loadData);
-    await writeClipboardText(markdown);
-    if (btn) setButtonFeedback(btn, 'Copied ✓');
+    await writeClipboardText(buildConfigUrl(state));
+    if (btn) setButtonFeedback(btn, 'Share link copied ✓');
   } catch (e) {
-    log.warn('Copy configuration failed', e);
+    log.warn('Copy share link failed', e);
   }
 }
 
@@ -2152,7 +2151,7 @@ export function initSummaryActions() {
   const exp = document.getElementById('export-pdf');
   if (cap && cap.dataset.wlBound !== 'true') {
     cap.dataset.wlBound = 'true';
-    cap.addEventListener('click', async (ev) => { ev.preventDefault(); await copyConfigMarkdown(); });
+    cap.addEventListener('click', async (ev) => { ev.preventDefault(); await copyConfigLink(); });
   }
   if (exp && exp.dataset.wlBound !== 'true') {
     exp.dataset.wlBound = 'true';

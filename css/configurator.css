@@ -57,6 +57,16 @@ body {
 }
 
 /* Loading screen overlay shown below the navigation bar during app init */
+.config-url-notice {
+  margin: 0.75rem auto;
+  max-width: 72rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid #d6b46b;
+  border-radius: 0.5rem;
+  background: #fff9e8;
+  color: #5d4309;
+  font-size: 0.9rem;
+}
 .app-loading {
   position: fixed;
   left: 0;
