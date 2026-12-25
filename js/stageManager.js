@@ -1050,6 +1050,17 @@ function wireStageButtons() {
   });
 }
 
+function getInitialStageFromState(source = appState) {
+  if (!source?.selections?.model) return 0;
+  if (!source.selections.design) return 1;
+  if (!isMaterialsStageComplete(source)) return 2;
+  if (!isFinishStageComplete(source)) return 3;
+  if (!hasSelectedDimensions(source)) return 4;
+  if (!isLegStageComplete(source)) return 5;
+  // A complete restored configuration is most useful at its review/share surface.
+  return 7;
+}
+
 export function initStageManager() {
   // initial wiring
   wireStageButtons();
@@ -1150,8 +1161,12 @@ export function initStageManager() {
   document.addEventListener('change', refreshActiveValidationPrompt);
   document.addEventListener('click', refreshActiveValidationPrompt);
 
+  syncTrackedStageCompletion(appState);
   updateLivePrice();
-  setStage(0);
+  // Hydrated share links are state restoration, not an intent to change the
+  // selected model. Skip the model-change confirmation and open the first
+  // unresolved stage (or Summary for a complete configuration).
+  setStage(getInitialStageFromState(appState), { allowSkip: true, skipConfirm: true });
   scheduleSummaryStageButtonLabelUpdate();
 }
 
