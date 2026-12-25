@@ -11,6 +11,10 @@ import * as dataLoader from './dataLoader.js';
 import { buildExportJSON } from './export.js';
 import { createLogger, setLevel } from './logger.js';
 import { scrollElementToTop } from './ui/scrollAlignment.js';
+import materialsStage from './stages/materials.js';
+import finishStage from './stages/finish.js';
+import legsStage from './stages/legs.js';
+import addonsStage from './stages/addons.js';
 import {
   getLowerShelfCompatibilityTooltip,
   isLowerShelfCompatibleContext

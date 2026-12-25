@@ -4193,6 +4193,22 @@ function collectViewerSelectionNotices(manifest = {}, modelId) {
       'Waterfall art is quoted to spec and is not shown in the standard viewer.',
       getOptionDisplayName('addon', WATERFALL_ART_ADDON_ID, 'Waterfall art'),
       [createViewerNoticeOption(getOptionDisplayName('addon', WATERFALL_ART_ADDON_ID, 'Waterfall art'), 6, WATERFALL_ART_ADDON_ID)]
+    );
+  }
+  if (selectedAddons.some((addonId) => EDGE_PROFILE_VIEWER_ADDON_IDS.has(addonId))) {
+    const edgeProfileNames = selectedAddons
+      .filter((addonId) => EDGE_PROFILE_VIEWER_ADDON_IDS.has(addonId))
+      .map((addonId) => getOptionDisplayName('addon', addonId, 'Edge profile'));
+    pushViewerNotice(
+      notices,
+      'Edge profile',
+      'Edge profile changes are not modeled in the local viewer yet.',
+      edgeProfileNames,
+      selectedAddons
+        .filter((addonId) => EDGE_PROFILE_VIEWER_ADDON_IDS.has(addonId))
+        .map((addonId) => createViewerNoticeOption(getOptionDisplayName('addon', addonId, 'Edge profile'), 6, addonId))
+    );
+  }
   if (selectedAddons.includes('addon-squoval')) {
     pushViewerNotice(
       notices,
@@ -4207,26 +4223,12 @@ function collectViewerSelectionNotices(manifest = {}, modelId) {
   ) {
     pushViewerNotice(
       notices,
-      'Edge profile',
-      'Edge profile changes are not modeled in the local viewer yet.',
-      edgeProfileNames,
-      selectedAddons
-        .filter((addonId) => EDGE_PROFILE_VIEWER_ADDON_IDS.has(addonId))
-        .map((addonId) => createViewerNoticeOption(getOptionDisplayName('addon', addonId, 'Edge profile'), 6, addonId))
       'Angled corners with chamfered edges',
       'This combined edge treatment is not shown in the local 3D viewer.',
       [
         getOptionDisplayName('addon', 'addon-angled-corners', 'Angled corners'),
         getOptionDisplayName('addon', CHAMFERED_EDGE_ADDON_ID, 'Chamfered edges')
       ]
-    );
-  }
-  if (selectedAddons.includes(WATERFALL_ART_ADDON_ID)) {
-    pushViewerNotice(
-      notices,
-      'Waterfall art',
-      'Waterfall art is quoted to spec and is not shown in the standard viewer.',
-      getOptionDisplayName('addon', WATERFALL_ART_ADDON_ID, 'Waterfall art')
     );
   }
   if (
