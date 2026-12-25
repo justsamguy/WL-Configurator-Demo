@@ -8,8 +8,8 @@ import { requiresCenterLeg } from '../pricing.js';
 import { applyTestingDisabledState } from '../stageRenderer.js';
 
 const log = createLogger('Dimensions');
-const CUSTOM_DIMENSIONS_IMAGE = 'assets/images/Custom Dimensions.png';
-const CUSTOM_HEIGHT_IMAGE = 'assets/images/Generated Custom Height.png';
+const CUSTOM_DIMENSIONS_IMAGE = 'assets/images/Custom Dimensions.webp';
+const CUSTOM_HEIGHT_IMAGE = 'assets/images/Generated Custom Height.webp';
 
 let dimensionsData = null;
 let currentDimensions = {
@@ -215,7 +215,7 @@ function getHeightOptionCards() {
     title: selectedModel === 'mdl-desk' ? 'Sitting Height' : 'Standard',
     subtitle: Number.isFinite(standardHeight) ? `(${standardHeight}″)` : '',
     price: 0,
-    image: 'assets/images/Generated Sitting Height.png',
+    image: 'assets/images/Generated Sitting Height.webp',
     disabled: sitStandSelected,
     tooltip: disabledTooltip
   }];
@@ -230,7 +230,7 @@ function getHeightOptionCards() {
       title: selectedModel === 'mdl-desk' ? 'Standing Height' : 'Bar Height',
       subtitle: `(${barHeight}″)`,
       price: 120,
-      image: 'assets/images/Generated Standing Height.png',
+      image: 'assets/images/Generated Standing Height.webp',
       disabled: sitStandSelected,
       tooltip: disabledTooltip
     });
@@ -657,7 +657,7 @@ function initPresets() {
     tile.setAttribute('aria-label', `${presetTitle}: ${preset.length}″ × ${preset.width}″`);
 
     tile.innerHTML = `
-      ${preset.image ? `<img src="${preset.image}" alt="${presetTitle}" class="dimensions-preset-image" draggable="false">` : ''}
+      ${preset.image ? `<img src="${preset.image}" alt="${presetTitle}" class="dimensions-preset-image" loading="lazy" decoding="async" draggable="false">` : ''}
       <div class="title">${presetTitle}</div>
       <div class="description">${preset.length}″ × ${preset.width}″${preset.description ? ' — ' + preset.description : ''}</div>
     `;
@@ -687,7 +687,7 @@ function initPresets() {
   customTile.setAttribute('aria-label', 'Custom dimensions');
   
   customTile.innerHTML = `
-    <img src="${CUSTOM_DIMENSIONS_IMAGE}" alt="Custom dimensions" class="dimensions-preset-image dimensions-custom-preset-image" draggable="false">
+    <img src="${CUSTOM_DIMENSIONS_IMAGE}" alt="Custom dimensions" class="dimensions-preset-image dimensions-custom-preset-image" loading="lazy" decoding="async" draggable="false">
     <div class="title">Custom</div>
     <div class="description">Your custom size</div>
   `;
@@ -879,7 +879,7 @@ function initHeightButtons() {
     button.setAttribute('aria-label', `${height.title}${height.subtitle ? ' ' + height.subtitle : ''}`);
     
     button.innerHTML = `
-      ${height.image ? `<img src="${height.image}" alt="${height.title}" class="w-full h-24 object-cover rounded-t mb-2" draggable="false">` : ''}
+      ${height.image ? `<img src="${height.image}" alt="${height.title}" class="w-full h-24 object-cover rounded-t mb-2" loading="lazy" decoding="async" draggable="false">` : ''}
       <div class="title">${height.title} ${height.subtitle}</div>
       <div class="description">${height.disabled ? height.tooltip : `+$${height.price}`}</div>
     `;

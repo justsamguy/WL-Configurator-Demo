@@ -336,13 +336,11 @@ export function renderOptionCards(container, data = [], opts = {}) {
       }
     }
 
-    if (item.image) {
-      const img = document.createElement('img');
-      img.src = item.image;
-      img.alt = item.alt || item.title || 'placeholder';
-      img.className = 'viewer-placeholder-img';
-      img.decoding = 'async';
-      img.draggable = false;
+    if (item.imageCard || item.image) {
+      const img = createDeferredImage(item, {
+        className: 'viewer-placeholder-img',
+        alt: item.alt || item.title || 'placeholder'
+      });
       btn.appendChild(img);
     }
 
@@ -376,6 +374,24 @@ export function renderOptionCards(container, data = [], opts = {}) {
 const DEFAULT_ADDON_INTRO_IMAGE = 'assets/images/model1_placeholder.png';
 const LOWER_SHELF_ADDON_ID = 'addon-lower-shelf';
 const HIDDEN_ADDON_GROUP_TITLES = new Set(['expedited production', 'installation']);
+
+function createDeferredImage(item, { className, alt, fallback } = {}) {
+  const image = document.createElement('img');
+  const source = item && (item.imageCard || item.image) || fallback;
+  image.src = source;
+  image.alt = alt || (item && (item.alt || item.title)) || 'Preview';
+  image.className = className || '';
+  image.loading = 'lazy';
+  image.decoding = 'async';
+  image.draggable = false;
+
+  // Future optimized derivatives can be introduced data-first without another
+  // renderer rewrite. `imageCard` is the default card asset; `imageSrcSet`
+  // and `imageSizes` enable responsive variants when they exist.
+  if (item && item.imageSrcSet) image.srcset = item.imageSrcSet;
+  if (item && item.imageSizes) image.sizes = item.imageSizes;
+  return image;
+}
 
 function reorderAddonGroupsForModel(groups = [], modelId = '') {
   const visibleGroups = groups.filter(group => {
@@ -427,15 +443,15 @@ function reorderAddonGroupsForModel(groups = [], modelId = '') {
 
 function buildAddonIntro(group = {}) {
   const introWrapper = document.createElement('div');
-  const hasImage = Boolean(group.image);
+  const hasImage = Boolean(group.imageCard || group.image);
   introWrapper.className = hasImage ? 'addons-dropdown-intro' : 'addons-dropdown-intro addons-dropdown-intro-no-image';
 
   if (hasImage) {
-    const image = document.createElement('img');
-    image.className = 'addons-dropdown-intro-image';
-    image.src = group.image || DEFAULT_ADDON_INTRO_IMAGE;
-    image.alt = group.title ? `Preview of ${group.title}` : 'Addon preview';
-    image.draggable = false;
+    const image = createDeferredImage(group, {
+      className: 'addons-dropdown-intro-image',
+      alt: group.title ? `Preview of ${group.title}` : 'Addon preview',
+      fallback: DEFAULT_ADDON_INTRO_IMAGE
+    });
     introWrapper.appendChild(image);
   }
 
@@ -606,12 +622,11 @@ export function renderAddonsDropdown(container, data = [], currentState = {}) {
               else setSoftDisabled(btn, tooltip || '', 'design-compatibility');
             }
 
-            if (option.image) {
-              const img = document.createElement('img');
-              img.className = 'addons-tile-image';
-              img.src = option.image;
-              img.alt = option.title ? `Preview of ${option.title}` : 'Tech option';
-              img.draggable = false;
+            if (option.imageCard || option.image) {
+              const img = createDeferredImage(option, {
+                className: 'addons-tile-image',
+                alt: option.title ? `Preview of ${option.title}` : 'Tech option'
+              });
               btn.appendChild(img);
             }
 
@@ -728,11 +743,14 @@ export function renderAddonsDropdown(container, data = [], currentState = {}) {
             else setSoftDisabled(btn, incompatibilityTooltip || '', disabledBySource);
           }
 
-          const img = document.createElement('img');
-          img.className = 'addons-tile-image';
-          img.src = option.image || group.image || DEFAULT_ADDON_INTRO_IMAGE;
-          img.alt = option.title ? `Preview of ${option.title}` : 'Customization option';
-          img.draggable = false;
+          const img = createDeferredImage({
+            ...group,
+            ...option,
+            image: option.image || group.image || DEFAULT_ADDON_INTRO_IMAGE
+          }, {
+            className: 'addons-tile-image',
+            alt: option.title ? `Preview of ${option.title}` : 'Customization option'
+          });
           btn.appendChild(img);
 
           const label = document.createElement('div');
@@ -935,12 +953,11 @@ export function renderSheenSlider(container, data = []) {
     tile.setAttribute('data-price', String(item.price || 0));
     tile.setAttribute('aria-pressed', 'false');
 
-    if (item.image) {
-      const img = document.createElement('img');
-      img.src = item.image;
-      img.alt = item.alt || item.title || 'placeholder';
-      img.className = 'viewer-placeholder-img';
-      img.draggable = false;
+    if (item.imageCard || item.image) {
+      const img = createDeferredImage(item, {
+        className: 'viewer-placeholder-img',
+        alt: item.alt || item.title || 'placeholder'
+      });
       tile.appendChild(img);
     }
 

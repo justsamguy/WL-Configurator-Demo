@@ -1130,6 +1130,184 @@ async function renderModelOptions() {
   if (models) renderOptionCards(modelGrid, models, { category: null, showPrice: false });
 }
 
+const stageMediaLoads = new Map();
+const STAGE_MEDIA_PRELOAD_LIMIT = 6;
+
+function setCardSkeleton(root, show) {
+  if (!root) return;
+  if (!show) {
+    root.querySelector(':scope > .media-card-skeleton')?.remove();
+    return;
+  }
+  if (root.querySelector(':scope > .media-card-skeleton')) return;
+  const skeleton = document.createElement('div');
+  skeleton.className = 'media-card-skeleton';
+  skeleton.setAttribute('aria-hidden', 'true');
+  root.replaceChildren(skeleton);
+}
+
+function collectCardImages(value, images = []) {
+  if (Array.isArray(value)) {
+    value.forEach((entry) => collectCardImages(entry, images));
+    return images;
+  }
+  if (!value || typeof value !== 'object') return images;
+  if (typeof value.imageCard === 'string') images.push(value.imageCard);
+  else if (typeof value.image === 'string') images.push(value.image);
+  Object.entries(value).forEach(([key, entry]) => {
+    if (key !== 'image' && key !== 'imageCard') collectCardImages(entry, images);
+  });
+  return images;
+}
+
+function preloadCardImages(images = []) {
+  const uniqueImages = [...new Set(images.filter(Boolean))].slice(0, STAGE_MEDIA_PRELOAD_LIMIT);
+  const preload = () => uniqueImages.forEach((source) => {
+    const image = new Image();
+    image.decoding = 'async';
+    image.fetchPriority = 'low';
+    image.src = source;
+  });
+  if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(preload, { timeout: 1600 });
+  else window.setTimeout(preload, 250);
+}
+
+async function ensureStageMedia(stageIndex) {
+  if (stageMediaLoads.has(stageIndex)) return stageMediaLoads.get(stageIndex);
+
+  const load = (async () => {
+    const { renderOptionCards, renderAddonsDropdown, renderSheenSlider } = await import('./stageRenderer.js');
+    if (stageIndex === 0) {
+      await renderModelOptions();
+      return;
+    }
+    if (stageIndex === 1) {
+      await renderDesignOptionsForModel(state.selections && state.selections.model);
+      return;
+    }
+    if (stageIndex === 2) {
+      const roots = [
+        document.getElementById('materials-options'),
+        document.getElementById('color-options'),
+        document.getElementById('color-gradient-options')
+      ].filter(Boolean);
+      roots.forEach((root) => setCardSkeleton(root, true));
+      const [materials, colors, colorGradients] = await Promise.all([
+        dataLoader.loadData('data/materials.json'),
+        dataLoader.loadData('data/colors.json'),
+        dataLoader.loadData('data/color-gradients.json')
+      ]);
+      const designId = state.selections && state.selections.design;
+      const materialsRoot = document.getElementById('materials-options');
+      const colorsRoot = document.getElementById('color-options');
+      const gradientsRoot = document.getElementById('color-gradient-options');
+      if (materialsRoot && materials) renderOptionCards(materialsRoot, filterMaterialsByDesign(materials, designId), { category: 'material' });
+      if (colorsRoot && colors) renderOptionCards(colorsRoot, colors, { category: 'color' });
+      if (gradientsRoot && colorGradients) renderOptionCards(gradientsRoot, colorGradients, { category: 'color-gradient' });
+      roots.forEach((root) => setCardSkeleton(root, false));
+      materialsStage.restoreFromState && materialsStage.restoreFromState(state);
+      updateStageSubsectionSummaries(document);
+      return;
+    }
+    if (stageIndex === 3) {
+      const roots = [
+        document.getElementById('finish-coating-options'),
+        document.getElementById('finish-sheen-slider'),
+        document.getElementById('finish-tint-options')
+      ].filter(Boolean);
+      roots.forEach((root) => setCardSkeleton(root, true));
+      const finish = await dataLoader.loadData('data/finish.json');
+      if (finish) {
+        const coatingRoot = document.getElementById('finish-coating-options');
+        const sheenRoot = document.getElementById('finish-sheen-slider');
+        const tintRoot = document.getElementById('finish-tint-options');
+        if (coatingRoot) renderOptionCards(coatingRoot, finish.coatings || [], { category: 'finish-coating' });
+        if (sheenRoot) renderSheenSlider(sheenRoot, finish.sheens || []);
+        if (tintRoot) renderOptionCards(tintRoot, finish.tints || [], { category: 'finish-tint' });
+      }
+      roots.forEach((root) => setCardSkeleton(root, false));
+      finishStage.restoreFromState && finishStage.restoreFromState(state);
+      updateStageSubsectionSummaries(document);
+      return;
+    }
+    if (stageIndex === 5) {
+      const roots = [
+        document.getElementById('legs-options'),
+        document.getElementById('tube-size-options'),
+        document.getElementById('leg-finish-options')
+      ].filter(Boolean);
+      roots.forEach((root) => setCardSkeleton(root, true));
+      const [allLegs, allTubeSizes, legFinish] = await Promise.all([
+        dataLoader.loadData('data/legs.json'),
+        dataLoader.loadData('data/tube-sizes.json'),
+        dataLoader.loadData('data/leg-finish.json')
+      ]);
+      window._allLegsData = allLegs || [];
+      window._allTubeSizesData = allTubeSizes || [];
+      await updateLegsOptionsForModel(
+        state.selections && state.selections.model,
+        window._allLegsData,
+        window._allTubeSizesData,
+        state.selections && state.selections.design
+      );
+      const legFinishRoot = document.getElementById('leg-finish-options');
+      if (legFinishRoot && legFinish) renderOptionCards(legFinishRoot, legFinish, { category: 'leg-finish' });
+      roots.forEach((root) => setCardSkeleton(root, false));
+      legsStage.restoreFromState && legsStage.restoreFromState(state);
+      updateLegPricingUI(state, window._allLegsData);
+      updateStageSubsectionSummaries(document);
+      return;
+    }
+    if (stageIndex === 6) {
+      const root = document.getElementById('addons-options');
+      setCardSkeleton(root, true);
+      const addons = await dataLoader.loadData('data/addons.json');
+      if (root && addons) renderAddonsDropdown(root, addons, state);
+      setCardSkeleton(root, false);
+      addonsStage.restoreFromState && addonsStage.restoreFromState(state);
+      updateEdgeAddonCompatibility(state);
+      updateWaterfallAddonAvailability(state);
+      updateLowerShelfAddonAvailability(state);
+      updateStageSubsectionSummaries(document);
+    }
+  })().catch((error) => {
+    stageMediaLoads.delete(stageIndex);
+    log.warn('Failed to load stage media', { stageIndex, error });
+  });
+
+  stageMediaLoads.set(stageIndex, load);
+  return load;
+}
+
+async function preloadLikelyNextStage(selectionCategory) {
+  if (selectionCategory === 'model') {
+    const [designs, presets] = await Promise.all([
+      dataLoader.loadData('data/designs.json'),
+      dataLoader.loadData('data/design-presets.json')
+    ]);
+    const modelId = state.selections && state.selections.model;
+    preloadCardImages([
+      ...collectCardImages(filterDesignsByModel(designs || [], modelId)),
+      ...collectCardImages(filterDesignPresetsByModel(presets || [], modelId))
+    ]);
+  } else if (selectionCategory === 'design') {
+    const [materials, colors] = await Promise.all([
+      dataLoader.loadData('data/materials.json'),
+      dataLoader.loadData('data/colors.json')
+    ]);
+    preloadCardImages([
+      ...collectCardImages(filterMaterialsByDesign(materials || [], state.selections && state.selections.design)),
+      ...collectCardImages(colors || [])
+    ]);
+  }
+}
+
+window.__wlEnsureStageMedia = ensureStageMedia;
+document.addEventListener('option-selected', (event) => {
+  const category = event.detail && event.detail.category;
+  if (category === 'model' || category === 'design') void preloadLikelyNextStage(category);
+});
+
 async function applyDesignPreset(presetId, selectedDesignId = null) {
   if (!presetId) return;
 
@@ -2263,102 +2441,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     log.warn('Failed to initialize materials help popover', e);
   }
 
-  // Render model and materials option cards from data files (if placeholders exist)
+  // Bind card enhancements once. Stage card media is rendered on demand by the
+  // stage manager, rather than creating every image card at startup.
   try {
-    const { loadData } = await import('./dataLoader.js');
-    const { renderOptionCards, renderAddonsDropdown, initOptionCardInfoDialogs } = await import('./stageRenderer.js');
+    const { initOptionCardInfoDialogs } = await import('./stageRenderer.js');
     initOptionCardInfoDialogs(document.body);
-    if (typeof window.__wlRenderModelOptions === 'function') await window.__wlRenderModelOptions();
-
-    const materialsOptionsRoot = document.getElementById('materials-options');
-    if (materialsOptionsRoot) {
-      const mats = await loadData('data/materials.json');
-      if (mats) {
-        // Filter materials based on currently selected design
-        const currentDesign = state.selections && state.selections.design;
-        const filteredMaterials = filterMaterialsByDesign(mats, currentDesign);
-        renderOptionCards(materialsOptionsRoot, filteredMaterials, { category: 'material' });
-      }
-    }
-
-    // Render color swatches for the Materials stage from data/colors.json
-    const colorOptionsRoot = document.getElementById('color-options');
-    if (colorOptionsRoot) {
-      const colors = await loadData('data/colors.json');
-      if (colors) renderOptionCards(colorOptionsRoot, colors, { category: 'color' });
-    }
-
-    const colorGradientOptionsRoot = document.getElementById('color-gradient-options');
-    if (colorGradientOptionsRoot) {
-      const colorGradients = await loadData('data/color-gradients.json');
-      if (colorGradients) renderOptionCards(colorGradientOptionsRoot, colorGradients, { category: 'color-gradient' });
-    }
-
-    // Render designs stage with presets + layouts filtered by selected model
-    await renderDesignOptionsForModel(state.selections && state.selections.model);
-
-    // Render finish stage (coatings + sheens + tints)
-    const finishCoatingRoot = document.getElementById('finish-coating-options');
-    const finishSheenRoot = document.getElementById('finish-sheen-slider');
-    const finishTintRoot = document.getElementById('finish-tint-options');
-    if (finishCoatingRoot || finishSheenRoot || finishTintRoot) {
-  const finish = await loadData('data/finish.json');
-      if (finish) {
-        if (finish.coatings && finishCoatingRoot) renderOptionCards(finishCoatingRoot, finish.coatings, { category: 'finish-coating' });
-        if (finish.sheens && finishSheenRoot) {
-          const { renderSheenSlider } = await import('./stageRenderer.js');
-          renderSheenSlider(finishSheenRoot, finish.sheens);
-        }
-        if (finish.tints && finishTintRoot) renderOptionCards(finishTintRoot, finish.tints, { category: 'finish-tint' });
-      }
-    }
-
-    // Render dimensions, legs, addons
-    // Note: Dimensions stage uses a custom UI panel (DimensionsPanel.html) instead of option cards,
-    // so we skip rendering here. The dimensions panel is loaded dynamically by stageManager.
-    
-    // Load and store legs and tube sizes data for filtering
-    let allLegs = [];
-    let allTubeSizes = [];
-    
-    const legsRoot = document.getElementById('legs-options');
-    if (legsRoot) {
-  allLegs = await loadData('data/legs.json');
-      if (allLegs) {
-        const legMultiplier = getLegPriceMultiplier(state);
-        const pricedLegs = applyLegPriceMultiplier(allLegs, legMultiplier);
-        renderOptionCards(legsRoot, pricedLegs, { category: 'legs' });
-      }
-    }
-
-    const tubeSizesRoot = document.getElementById('tube-size-options');
-    if (tubeSizesRoot) {
-  allTubeSizes = await loadData('data/tube-sizes.json');
-      if (allTubeSizes) renderOptionCards(tubeSizesRoot, allTubeSizes, { category: 'tube-size', showPrice: false });
-    }
-    
-    // Store for use in model-change filtering
-    window._allLegsData = allLegs;
-    window._allTubeSizesData = allTubeSizes;
-    updateLegPricingUI(state, allLegs);
-
-    const legFinishRoot = document.getElementById('leg-finish-options');
-    if (legFinishRoot) {
-  const legFinish = await loadData('data/leg-finish.json');
-      if (legFinish) renderOptionCards(legFinishRoot, legFinish, { category: 'leg-finish' });
-    }
-
-    const addonsRoot = document.getElementById('addons-options');
-    if (addonsRoot) {
-  const addons = await loadData('data/addons.json');
-      if (addons) renderAddonsDropdown(addonsRoot, addons, state);
-      updateEdgeAddonCompatibility(state);
-      updateWaterfallAddonAvailability(state);
-      updateLowerShelfAddonAvailability(state);
-    }
-    updateStageSubsectionSummaries(document);
   } catch (e) {
-    log.warn('Failed to render stage data from JSON files', e);
+    log.warn('Failed to initialize option-card enhancements', e);
   }
 
   // Initial state update to render the first stage (use setState to dispatch standardized event)

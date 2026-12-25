@@ -896,6 +896,16 @@ async function setStage(index, options = {}) {
     } catch (e) { 
       log.error('[setStage restore] Error', e);
     }
+    // The card-heavy stages mount their media only on first entry. The loader
+    // lives in main.js to keep data/render concerns out of this navigation
+    // module; awaiting it here ensures state restoration sees real controls.
+    try {
+      if (typeof window.__wlEnsureStageMedia === 'function') {
+        await window.__wlEnsureStageMedia(managerState.current);
+      }
+    } catch (e) {
+      log.warn('Failed to prepare deferred stage media', { stage: managerState.current, error: e });
+    }
     // Restore UI for non-model stages
     try {
       const s = appState;
