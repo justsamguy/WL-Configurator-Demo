@@ -1061,6 +1061,12 @@ function getInitialStageFromState(source = appState) {
   return 7;
 }
 
+function markStagesOpenedThrough(index) {
+  for (let stageIndex = 0; stageIndex <= index; stageIndex += 1) {
+    managerState.opened[stageIndex] = true;
+  }
+}
+
 export function initStageManager() {
   // initial wiring
   wireStageButtons();
@@ -1166,7 +1172,12 @@ export function initStageManager() {
   // Hydrated share links are state restoration, not an intent to change the
   // selected model. Skip the model-change confirmation and open the first
   // unresolved stage (or Summary for a complete configuration).
-  setStage(getInitialStageFromState(appState), { allowSkip: true, skipConfirm: true });
+  const initialStage = getInitialStageFromState(appState);
+  // A restored configuration already has a navigation history encoded in its
+  // state. Mark every resolved prior stage as opened so moving backward from
+  // Summary does not re-lock Customizations or other completed tabs.
+  markStagesOpenedThrough(initialStage);
+  setStage(initialStage, { allowSkip: true, skipConfirm: true });
   scheduleSummaryStageButtonLabelUpdate();
 }
 
