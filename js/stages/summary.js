@@ -15,7 +15,7 @@ import {
 const log = createLogger('Summary');
 const pdfLog = createLogger('PDF Export');
 
-// html2canvas and jsPDF are available globally via CDN in index.html
+// jsPDF is available globally via CDN in index.html.
 const getJsPDFactory = () => {
   if (typeof window === 'undefined') return null;
   const factory = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF || null;
@@ -27,17 +27,6 @@ const getJsPDFactory = () => {
   });
   return factory;
 };
-const isHtml2CanvasAvailable = () => {
-  const available = typeof window !== 'undefined' && typeof window.html2canvas !== 'undefined';
-  console.debug('[PDF Export] html2canvas check', { 
-    available,
-    isFunction: typeof window?.html2canvas === 'function',
-    keys: available ? Object.keys(window.html2canvas).slice(0, 5) : []
-  });
-  return available;
-};
-const SNAPSHOT_CAPTURE_ENABLED = false;
-
 let summaryDataCache = null;
 let zip3RegionMap = null;
 let zip3RegionPromise = null;
@@ -1049,35 +1038,6 @@ export async function populateSummaryPanel() {
   total.textContent = formatTotalCurrency(finalTotal);
 }
 
-async function captureSnapshot() {
-  if (!SNAPSHOT_CAPTURE_ENABLED) {
-    pdfLog.info('Snapshot capture disabled; skipping html2canvas.');
-    return null;
-  }
-  const container = document.getElementById('snapshot-container');
-  const imgEl = document.getElementById('snapshot-img');
-  const placeholder = document.getElementById('snapshot-placeholder');
-  if (!container || !imgEl || !isHtml2CanvasAvailable()) {
-    pdfLog.warn('Snapshot prerequisites missing', {
-      hasContainer: !!container,
-      hasImage: !!imgEl,
-      hasHtml2Canvas: isHtml2CanvasAvailable()
-    });
-    return null;
-  }
-  try {
-    const canvas = await window.html2canvas(container, { backgroundColor: null, scale: 1 });
-    const dataUrl = canvas.toDataURL('image/png');
-    imgEl.src = dataUrl;
-    imgEl.style.display = '';
-    if (placeholder) placeholder.style.display = 'none';
-    return dataUrl;
-  } catch (e) {
-    pdfLog.warn('Snapshot failed', e);
-    return null;
-  }
-}
-
 async function writeClipboardText(text) {
   if (navigator.clipboard && window.isSecureContext) {
     await navigator.clipboard.writeText(text);
@@ -1153,7 +1113,6 @@ async function exportPdf() {
     return;
   }
 
-  // The PDF preview section is hidden for now, so export skips snapshot capture.
   const logoDataUrl = await loadLogoDataUrl();
 
   let summaryData = null;

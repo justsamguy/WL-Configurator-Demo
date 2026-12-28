@@ -29,14 +29,13 @@ If the user approves changing a rule, **update this file** to reflect the new ag
 
 - **Type:** Static client-only app (GitHub Pages compatible)
 - **Primary directories:** `js/`, `js/stages/`, `css/`, `components/`, `pages/`, `assets/`
-- **Allowed stack (libraries/tools):** Vanilla JS, Tailwind CSS, Three.js, jsPDF, html2canvas, Heroicons
+- **Allowed stack (libraries/tools):** Vanilla JS, Tailwind CSS, Three.js, jsPDF, Heroicons
 - **Delivery model (current implementation):** No build step; uses local files plus CDN-hosted libraries/assets where convenient for a static demo.
 
 ### Versions in use (last reviewed)
 - Tailwind CSS: 3.4.1 (CDN)
 - Three.js: 0.160.0 (r160, CDN)
 - jsPDF: 2.5.1
-- html2canvas: 1.5.1
 
 **Version policy:** Prefer the latest available versions **within the allowed stack**, but:
 - If you notice a newer upstream version than what the repo currently uses, **notify the user and ask before upgrading**.
@@ -50,7 +49,7 @@ If the user approves changing a rule, **update this file** to reflect the new ag
 - All logic must run **client-side**.
 - **No server code**.
 - **No external APIs for business data/services** (i.e., no calling third-party services to fetch configurator data, pricing, user info, etc.) unless the user explicitly approves a rule change.
-- **Allowed exception (current implementation):** CDN-hosted libraries/assets (e.g., Tailwind/Three/jsPDF/html2canvas, fonts, favicon) may be loaded at runtime to keep the repo GitHub Pages-friendly and avoid adding a build/dependency pipeline.
+- **Allowed exception (current implementation):** CDN-hosted libraries/assets (e.g., Tailwind/Three/jsPDF, fonts, favicon) may be loaded at runtime to keep the repo GitHub Pages-friendly and avoid adding a build/dependency pipeline.
 - **Data source rule (current implementation):** Use local repo data/assets by default (e.g., `data/*.json`, `components/*.html`, `assets/**`). Local `fetch()` of these files is expected in a static app and is not considered an “external API”.
 
 ### Security & sensitive data

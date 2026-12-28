@@ -7,7 +7,6 @@
  - Keep configuration preview unavailable through Models and Designs. On mobile, keep the 3D viewer hidden from normal stage views and make it available only as its own `3D Preview` view from the menu after a design is selected.
  - Make mobile imagery easier to load on slow connections. Audit large stage/card assets and add an image-loading strategy such as smaller responsive variants, better lazy-loading, placeholders/skeletons, and preload only for the next likely stage.
  - Add URL modifiers # using numbers to allow for link sharing in the config app and use this to replace the copy/paste button action in the Summary page (plan before implementing).
- - Decide whether to keep, replace, or remove the html2canvas self-screenshot flow for adding an example image to the PDF (currently not in use).
 
 - Add side/top view buttons as camera presets in the 3D viewer
     - add toggleable dimension lines in these views: overall length, width, height
