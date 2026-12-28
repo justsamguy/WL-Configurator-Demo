@@ -615,6 +615,7 @@ header .flex.justify-center.items-center {
 }
 
 .summary-preview-btn {
+  display: none;
   background-color: #1f2937;
   color: #ffffff;
   border: 2px solid #ffffff;
@@ -630,6 +631,91 @@ header .flex.justify-center.items-center {
 .summary-preview-btn:focus-visible {
   outline: 2px solid #ffffff;
   outline-offset: 2px;
+}
+
+@media (max-width: 767px) {
+  .summary-preview-btn {
+    display: block;
+  }
+}
+
+.summary-orthographic-section[hidden] {
+  display: none;
+}
+
+.summary-orthographic-intro {
+  margin: 0;
+  color: #6b7280;
+  font-size: 0.85rem;
+}
+
+.summary-orthographic-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.orthographic-view {
+  margin: 0;
+  padding: 0.5rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 0.375rem;
+  background: #f8fafc;
+}
+
+.orthographic-view figcaption {
+  margin-bottom: 0.25rem;
+  color: #374151;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.orthographic-view svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.orthographic-tabletop {
+  fill: #d6b46b;
+  fill-opacity: 0.38;
+  stroke: #7c5b22;
+  stroke-width: 1.5;
+}
+
+.orthographic-leg-line {
+  stroke: #374151;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.orthographic-extension-line {
+  stroke: #94a3b8;
+  stroke-width: 1;
+  stroke-dasharray: 2 2;
+}
+
+.orthographic-dimension-line {
+  stroke: #2563eb;
+  stroke-width: 1.25;
+}
+
+.orthographic-arrow {
+  fill: #2563eb;
+}
+
+.orthographic-dimension-label {
+  fill: #1d4ed8;
+  font-size: 12px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+@media (max-width: 767px) {
+  .summary-orthographic-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 
@@ -6613,6 +6699,16 @@ body[data-resolved-theme="dark"] .oversize-banner {
 
 body[data-resolved-theme="dark"] .app-loading {
   background: rgba(2, 6, 23, 0.92);
+}
+
+body[data-resolved-theme="dark"] .orthographic-view {
+  background: #0f172a;
+  border-color: #334155;
+}
+
+body[data-resolved-theme="dark"] .orthographic-view figcaption,
+body[data-resolved-theme="dark"] .summary-orthographic-intro {
+  color: #94a3b8;
 }
 
 body[data-resolved-theme="dark"] .app-loading-text,

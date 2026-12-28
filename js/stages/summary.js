@@ -666,6 +666,102 @@ function formatDimensionTriple(length, width, height) {
   return `${formatNumber(length)} in x ${formatNumber(width)} in x ${formatNumber(height)} in`;
 }
 
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+function createSvgElement(name, attributes = {}) {
+  const element = document.createElementNS(SVG_NS, name);
+  Object.entries(attributes).forEach(([key, value]) => element.setAttribute(key, String(value)));
+  return element;
+}
+
+function appendSvgLine(svg, attributes) {
+  svg.appendChild(createSvgElement('line', attributes));
+}
+
+function appendSvgText(svg, text, attributes = {}) {
+  const element = createSvgElement('text', attributes);
+  element.textContent = text;
+  svg.appendChild(element);
+}
+
+function appendDimensionLine(svg, { x1, y1, x2, y2, label, markerId, vertical = false }) {
+  appendSvgLine(svg, { x1, y1, x2, y2, class: 'orthographic-dimension-line', 'marker-start': `url(#${markerId})`, 'marker-end': `url(#${markerId})` });
+  const labelX = (x1 + x2) / 2;
+  const labelY = (y1 + y2) / 2;
+  appendSvgText(svg, label, vertical
+    ? { x: labelX, y: labelY, class: 'orthographic-dimension-label', transform: `rotate(-90 ${labelX} ${labelY})`, dy: '-5' }
+    : { x: labelX, y: labelY, class: 'orthographic-dimension-label', dy: '-5' }
+  );
+}
+
+function createOrthographicView(title, view, dimensions) {
+  const figure = document.createElement('figure');
+  figure.className = 'orthographic-view';
+  const caption = document.createElement('figcaption');
+  caption.textContent = title;
+  figure.appendChild(caption);
+
+  const svg = createSvgElement('svg', { viewBox: '0 0 280 190', role: 'img', 'aria-label': `${title}: ${dimensions.length} inch length, ${dimensions.width} inch width, ${dimensions.height} inch height` });
+  const markerId = `dimension-arrow-${view}`;
+  const defs = createSvgElement('defs');
+  const marker = createSvgElement('marker', { id: markerId, markerWidth: 6, markerHeight: 6, refX: 3, refY: 3, orient: 'auto-start-reverse', markerUnits: 'strokeWidth' });
+  marker.appendChild(createSvgElement('path', { d: 'M 0 0 L 6 3 L 0 6 z', class: 'orthographic-arrow' }));
+  defs.appendChild(marker);
+  svg.appendChild(defs);
+
+  const labels = {
+    length: `${formatNumber(dimensions.length)}″`,
+    width: `${formatNumber(dimensions.width)}″`,
+    height: `${formatNumber(dimensions.height)}″`
+  };
+  if (view === 'top') {
+    svg.appendChild(createSvgElement('rect', { x: 42, y: 58, width: 175, height: 72, class: 'orthographic-tabletop' }));
+    appendSvgLine(svg, { x1: 42, y1: 50, x2: 42, y2: 58, class: 'orthographic-extension-line' });
+    appendSvgLine(svg, { x1: 217, y1: 50, x2: 217, y2: 58, class: 'orthographic-extension-line' });
+    appendDimensionLine(svg, { x1: 42, y1: 42, x2: 217, y2: 42, label: labels.length, markerId });
+    appendSvgLine(svg, { x1: 225, y1: 58, x2: 238, y2: 58, class: 'orthographic-extension-line' });
+    appendSvgLine(svg, { x1: 225, y1: 130, x2: 238, y2: 130, class: 'orthographic-extension-line' });
+    appendDimensionLine(svg, { x1: 246, y1: 58, x2: 246, y2: 130, label: labels.width, markerId, vertical: true });
+  } else if (view === 'side') {
+    svg.appendChild(createSvgElement('rect', { x: 42, y: 78, width: 175, height: 12, class: 'orthographic-tabletop' }));
+    appendSvgLine(svg, { x1: 58, y1: 90, x2: 58, y2: 138, class: 'orthographic-leg-line' });
+    appendSvgLine(svg, { x1: 201, y1: 90, x2: 201, y2: 138, class: 'orthographic-leg-line' });
+    appendSvgLine(svg, { x1: 42, y1: 146, x2: 42, y2: 156, class: 'orthographic-extension-line' });
+    appendSvgLine(svg, { x1: 217, y1: 146, x2: 217, y2: 156, class: 'orthographic-extension-line' });
+    appendDimensionLine(svg, { x1: 42, y1: 164, x2: 217, y2: 164, label: labels.length, markerId });
+    appendSvgLine(svg, { x1: 34, y1: 78, x2: 42, y2: 78, class: 'orthographic-extension-line' });
+    appendSvgLine(svg, { x1: 34, y1: 138, x2: 58, y2: 138, class: 'orthographic-extension-line' });
+    appendDimensionLine(svg, { x1: 25, y1: 78, x2: 25, y2: 138, label: labels.height, markerId, vertical: true });
+  } else {
+    svg.appendChild(createSvgElement('rect', { x: 88, y: 78, width: 85, height: 12, class: 'orthographic-tabletop' }));
+    appendSvgLine(svg, { x1: 101, y1: 90, x2: 101, y2: 138, class: 'orthographic-leg-line' });
+    appendSvgLine(svg, { x1: 160, y1: 90, x2: 160, y2: 138, class: 'orthographic-leg-line' });
+    appendSvgLine(svg, { x1: 88, y1: 146, x2: 88, y2: 156, class: 'orthographic-extension-line' });
+    appendSvgLine(svg, { x1: 173, y1: 146, x2: 173, y2: 156, class: 'orthographic-extension-line' });
+    appendDimensionLine(svg, { x1: 88, y1: 164, x2: 173, y2: 164, label: labels.width, markerId });
+    appendSvgLine(svg, { x1: 80, y1: 78, x2: 88, y2: 78, class: 'orthographic-extension-line' });
+    appendSvgLine(svg, { x1: 80, y1: 138, x2: 101, y2: 138, class: 'orthographic-extension-line' });
+    appendDimensionLine(svg, { x1: 71, y1: 78, x2: 71, y2: 138, label: labels.height, markerId, vertical: true });
+  }
+  figure.appendChild(svg);
+  return figure;
+}
+
+function renderOrthographicViews(selections) {
+  const section = document.getElementById('summary-orthographic-views');
+  const grid = document.getElementById('summary-orthographic-grid');
+  if (!section || !grid) return;
+  const dimensions = resolveTableDimensions(selections);
+  grid.replaceChildren();
+  section.hidden = !dimensions;
+  if (!dimensions) return;
+  grid.append(
+    createOrthographicView('Top view', 'top', dimensions),
+    createOrthographicView('Side view', 'side', dimensions),
+    createOrthographicView('End view', 'end', dimensions)
+  );
+}
+
 function formatWeight(value, decimals = 0) {
   const formatted = formatNumber(value, decimals);
   return formatted ? `${formatted} lbs` : 'TBD';
@@ -1036,6 +1132,7 @@ export async function populateSummaryPanel() {
   const shippingCost = getShippingCost();
   const finalTotal = totalValue + shippingCost;
   total.textContent = formatTotalCurrency(finalTotal);
+  renderOrthographicViews(selections);
 }
 
 async function writeClipboardText(text) {

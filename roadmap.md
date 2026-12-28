@@ -8,8 +8,7 @@
  - Make mobile imagery easier to load on slow connections. Audit large stage/card assets and add an image-loading strategy such as smaller responsive variants, better lazy-loading, placeholders/skeletons, and preload only for the next likely stage.
  - Add URL modifiers # using numbers to allow for link sharing in the config app and use this to replace the copy/paste button action in the Summary page (plan before implementing).
 
-- Add side/top view buttons as camera presets in the 3D viewer
-    - add toggleable dimension lines in these views: overall length, width, height
+- Add top, side, and end orthographic views with overall length, width, and height dimension lines below the Summary download/share actions.
 - Add toggleable room decor
 - Add a way to display edge customizations in the viewer (edge_profile_3d_preview_plan.md).
 - Edge customizations in the viewer — complete for supported individual profiles. Squoval and the angled-corners + chamfered-edges combination intentionally remain unmodeled and display a viewer notice.
