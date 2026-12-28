@@ -30,6 +30,8 @@ const getJsPDFactory = () => {
 let summaryDataCache = null;
 let zip3RegionMap = null;
 let zip3RegionPromise = null;
+let orthographicPlacementListenerBound = false;
+const ORTHOGRAPHIC_DESKTOP_QUERY = '(min-width: 1024px)';
 
 async function loadZip3RegionMap() {
   if (zip3RegionMap) return zip3RegionMap;
@@ -747,6 +749,36 @@ function createOrthographicView(title, view, dimensions) {
   return figure;
 }
 
+function syncOrthographicViewPlacement() {
+  const section = document.getElementById('summary-orthographic-views');
+  const desktopHost = document.getElementById('summary-orthographic-desktop-host');
+  const summaryPanel = document.getElementById('summary-panel');
+  if (!section || !desktopHost || !summaryPanel) return;
+
+  const useDesktopHost = window.matchMedia(ORTHOGRAPHIC_DESKTOP_QUERY).matches;
+  if (useDesktopHost) {
+    if (section.parentElement !== desktopHost) desktopHost.appendChild(section);
+    desktopHost.hidden = section.hidden;
+    return;
+  }
+
+  desktopHost.hidden = true;
+  if (section.parentElement === summaryPanel) return;
+  const actions = summaryPanel.querySelector('.summary-actions');
+  if (actions) {
+    actions.insertAdjacentElement('afterend', section);
+  } else {
+    summaryPanel.appendChild(section);
+  }
+}
+
+function initOrthographicViewPlacement() {
+  if (orthographicPlacementListenerBound) return;
+  orthographicPlacementListenerBound = true;
+  window.addEventListener('resize', syncOrthographicViewPlacement, { passive: true });
+  syncOrthographicViewPlacement();
+}
+
 function renderOrthographicViews(selections) {
   const section = document.getElementById('summary-orthographic-views');
   const grid = document.getElementById('summary-orthographic-grid');
@@ -754,12 +786,14 @@ function renderOrthographicViews(selections) {
   const dimensions = resolveTableDimensions(selections);
   grid.replaceChildren();
   section.hidden = !dimensions;
-  if (!dimensions) return;
-  grid.append(
-    createOrthographicView('Top view', 'top', dimensions),
-    createOrthographicView('Side view', 'side', dimensions),
-    createOrthographicView('End view', 'end', dimensions)
-  );
+  if (dimensions) {
+    grid.append(
+      createOrthographicView('Top view', 'top', dimensions),
+      createOrthographicView('Side view', 'side', dimensions),
+      createOrthographicView('End view', 'end', dimensions)
+    );
+  }
+  syncOrthographicViewPlacement();
 }
 
 function formatWeight(value, decimals = 0) {
@@ -2219,6 +2253,7 @@ export function initSummaryActions() {
 export function init() {
   // Hook up summary actions
   initSummaryActions();
+  initOrthographicViewPlacement();
 }
 
 export function restoreFromState(_state) {

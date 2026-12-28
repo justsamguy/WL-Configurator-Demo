@@ -643,6 +643,10 @@ header .flex.justify-center.items-center {
   display: none;
 }
 
+#summary-orthographic-desktop-host {
+  display: none;
+}
+
 .summary-orthographic-intro {
   margin: 0;
   color: #6b7280;
@@ -715,6 +719,37 @@ header .flex.justify-center.items-center {
 @media (max-width: 767px) {
   .summary-orthographic-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (min-width: 1024px) {
+  /* Summary keeps its own internal scroll area. Put the fabrication-style
+     reference views beneath both desktop columns so they can use the full page. */
+  body.stage-7.app-root {
+    height: auto;
+    min-height: 100vh;
+    overflow-y: auto;
+  }
+
+  body.stage-7 #summary-orthographic-desktop-host:not([hidden]) {
+    display: block;
+    grid-column: 1 / -1;
+    grid-row: 4 / 5;
+    padding: 1.5rem clamp(1rem, 3vw, 3rem) 2.5rem;
+    background: #f8fafc;
+  }
+
+  body.stage-7 #summary-orthographic-desktop-host .summary-orthographic-section {
+    width: min(100%, 1200px);
+    margin: 0 auto;
+  }
+
+  body.stage-7 #summary-orthographic-desktop-host .summary-orthographic-grid {
+    gap: 1rem;
+  }
+
+  body.stage-7 #summary-orthographic-desktop-host .orthographic-view {
+    padding: 0.875rem;
   }
 }
 
@@ -6709,6 +6744,24 @@ body[data-resolved-theme="dark"] .orthographic-view {
 body[data-resolved-theme="dark"] .orthographic-view figcaption,
 body[data-resolved-theme="dark"] .summary-orthographic-intro {
   color: #94a3b8;
+}
+
+body[data-resolved-theme="dark"] .orthographic-dimension-line {
+  stroke: #93c5fd;
+}
+
+body[data-resolved-theme="dark"] .orthographic-arrow {
+  fill: #93c5fd;
+}
+
+body[data-resolved-theme="dark"] .orthographic-dimension-label {
+  fill: #bfdbfe;
+}
+
+@media (min-width: 1024px) {
+  body[data-resolved-theme="dark"].stage-7 #summary-orthographic-desktop-host:not([hidden]) {
+    background: #111827;
+  }
 }
 
 body[data-resolved-theme="dark"] .app-loading-text,
