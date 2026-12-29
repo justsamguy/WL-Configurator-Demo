@@ -184,6 +184,13 @@
   ],
   "runtimeCodeAssets": [
     {
+      "assetPath": "assets/models/chair-walnut-ladderback.glb",
+      "role": "illustrative-chair",
+      "usedBy": ["js/chairPreview.js; lazy-loaded only when enabled for dining/conference"],
+      "sourceStatus": "photo-reference-approximation",
+      "notes": "Approved reference-chair draft revision 2; estimated dimensions. Editable source retained in workspace projects/chair-reference-draft. Not an order item."
+    },
+    {
       "assetPath": "assets/models/3x1 U-Channel.glb",
       "role": "u-channel-hardware",
       "usedBy": ["js/viewer.js U_CHANNEL_ASSET_PATH"],

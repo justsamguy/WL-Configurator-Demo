@@ -227,6 +227,11 @@ let loader = null;
 let floorMesh = null;
 let roomGroup = null;
 let roomVisible = false;
+let chairsEnabled = false;
+let chairPreview = null;
+let chairPreviewPromise = null;
+let chairConfig = null;
+let chairRequestToken = 0;
 let tabletopGlareLight = null;
 let initialized = false;
 let manifestPromise = null;
@@ -3915,6 +3920,11 @@ function setViewerState(mode, { errorCopy } = {}) {
   if (dom.empty) dom.empty.hidden = mode !== 'empty';
   if (dom.error) dom.error.hidden = mode !== 'error';
   if (typeof errorCopy === 'string' && dom.errorCopy) dom.errorCopy.textContent = errorCopy;
+  if (mode !== 'ready') {
+    chairRequestToken += 1;
+    if (chairPreview) chairPreview.hide();
+    if (dom.surface) dom.surface.dataset.viewerChairCount = '0';
+  }
 }
 
 function escapeSelectorValue(value) {
@@ -4380,6 +4390,63 @@ function setRoomVisible(visible) {
   if (checkbox) checkbox.checked = roomVisible;
 }
 
+function syncChairControls() {
+  const supported = ['mdl-dining', 'mdl-conference'].includes(state.selections?.model);
+  const option = document.getElementById('viewer-chair-option');
+  const checkbox = document.getElementById('viewer-toggle-chairs');
+  if (option) option.hidden = !supported;
+  if (!supported) {
+    chairsEnabled = false;
+    chairRequestToken += 1;
+    if (chairPreview) chairPreview.hide();
+    if (dom.surface) dom.surface.dataset.viewerChairCount = '0';
+  }
+  if (checkbox) checkbox.checked = chairsEnabled;
+  return supported;
+}
+
+async function syncChairPreview() {
+  const supported = syncChairControls();
+  const request = ++chairRequestToken;
+  const status = document.getElementById('viewer-chair-status');
+  if (!supported || !chairsEnabled || !currentRenderRoot || dom.surface?.dataset.viewerState !== 'ready') {
+    if (chairPreview) chairPreview.hide();
+    if (status) status.textContent = '';
+    if (dom.surface) dom.surface.dataset.viewerChairCount = '0';
+    return;
+  }
+  try {
+    if (!chairPreview) {
+      if (status) status.textContent = 'Loading chairs…';
+      if (!chairPreviewPromise) {
+        chairPreviewPromise = import('./chairPreview.js')
+          .then((module) => module.createChairPreview(scene))
+          .then((preview) => { chairPreview = preview; return preview; })
+          .catch((error) => { chairPreviewPromise = null; throw error; });
+      }
+      await chairPreviewPromise;
+    }
+    // A late download must not re-show chairs after disabling or changing models.
+    if (request !== chairRequestToken) return;
+    const selected = {
+      ...getSelectedDimensions(chairConfig || {}),
+      modelId: state.selections.model,
+      presetId: state.selections.dimensionsDetail?.presetId || state.selections.options?.dimensions
+    };
+    const bounds = getFramingBounds(currentRenderRoot);
+    if (!bounds) return;
+    const count = chairPreview.update(selected, bounds);
+    if (dom.surface) dom.surface.dataset.viewerChairCount = String(count);
+    if (status) status.textContent = `${count} chairs · estimated`;
+  } catch (error) {
+    if (request !== chairRequestToken) return;
+    chairsEnabled = false;
+    syncChairControls();
+    if (status) status.textContent = 'Chairs unavailable. Toggle to retry.';
+    console.warn('[Viewer] Chair preview unavailable', error);
+  }
+}
+
 function applyUChannelMaterial(material) {
   if (!material) return;
   if ('color' in material && material.color && typeof material.color.setHex === 'function') {
@@ -4753,6 +4820,8 @@ function showReadyState(modelId, config = {}, manifest = null) {
   setViewerState('ready');
   setLiveStatus(`${title} 3D preview loaded.`);
   applyViewerSupportNotice(manifest || {}, modelId);
+  chairConfig = config;
+  void syncChairPreview();
 }
 
 export async function updateModel(modelId, { force = false } = {}) {
@@ -4931,6 +5000,16 @@ export function initViewerControls() {
       roomCheckbox.dataset.viewerBound = 'true';
     }
   }
+
+  const chairCheckbox = document.getElementById('viewer-toggle-chairs');
+  if (chairCheckbox && chairCheckbox.dataset.viewerBound !== 'true') {
+    chairCheckbox.addEventListener('change', () => {
+      chairsEnabled = chairCheckbox.checked;
+      void syncChairPreview();
+    });
+    chairCheckbox.dataset.viewerBound = 'true';
+  }
+  syncChairControls();
 
   const retryButton = document.getElementById('viewer-retry');
   if (retryButton && retryButton.dataset.viewerBound !== 'true') {
@@ -5111,6 +5190,7 @@ window.addEventListener('resize', () => {
 
 document.addEventListener('statechange', () => {
   if (!initialized) return;
+  syncChairControls();
   const nextModelId = state && state.selections ? state.selections.model : null;
   const nextDesignId = state && state.selections ? state.selections.design || null : null;
   const nextMaterialId = state && state.selections && state.selections.options

@@ -3874,8 +3874,20 @@ p, label { font-size: calc(15px + 2pt); color: #374151; }
 }
 
 .viewer-scene-controls {
+  display: flex;
+  flex-direction: column;
   border-left: 1px solid #94a3b8;
   padding-left: 1.5rem;
+}
+
+#viewer-chair-option[hidden] {
+  display: none;
+}
+
+.viewer-chair-status {
+  display: block;
+  max-width: 12rem;
+  font-size: 0.75rem;
 }
 
 .viewer-scene-checkbox {

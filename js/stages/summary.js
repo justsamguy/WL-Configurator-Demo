@@ -1774,6 +1774,9 @@ async function exportPdf() {
   if (customColorGradientNote) addTechRow('Color Gradient Notes', customColorGradientNote);
 
   addTechSubheading('Hardware');
+  if (['mdl-dining', 'mdl-conference'].includes(selections.model)) {
+    addTechRow('Viewer Chairs', 'Illustrative seating estimate only; chairs are not included in this table configuration.');
+  }
   addTechRow('Leg Style', legStyleLabel);
   if (hasLegs) {
     addTechRow('Leg Material', 'HSS steel');
