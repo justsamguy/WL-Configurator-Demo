@@ -227,6 +227,12 @@ let loader = null;
 let floorMesh = null;
 let roomGroup = null;
 let roomVisible = false;
+let legsVisible = false;
+let fallbackLegPreview = false;
+let legVisibilityModel = null;
+let legVisibilitySelection;
+const legMaterialVisibilityDefaults = new WeakMap();
+const legMeshVisibilityDefaults = new WeakMap();
 let chairsEnabled = false;
 let chairPreview = null;
 let chairPreviewPromise = null;
@@ -2856,6 +2862,7 @@ function applyConfiguredPartTransforms(renderRoot, config = {}) {
   setActiveResinPreviewMaterialsFromRoot(renderRoot);
   updateResinPreviewMaterialsForView();
 
+  applyLegVisibility(renderRoot);
   return scaleMap;
 }
 
@@ -4390,6 +4397,58 @@ function setRoomVisible(visible) {
   if (checkbox) checkbox.checked = roomVisible;
 }
 
+function syncLegControls() {
+  const modelId = state.selections?.model || null;
+  const legId = getSelectedOption('legs');
+  if (modelId !== legVisibilityModel || legId !== legVisibilitySelection) {
+    legsVisible = !!legId && legId !== LEG_NONE_ID;
+    fallbackLegPreview = false;
+    legVisibilityModel = modelId;
+    legVisibilitySelection = legId;
+  }
+  const checkbox = document.getElementById('viewer-toggle-legs');
+  if (checkbox) {
+    checkbox.checked = legsVisible;
+    checkbox.disabled = legId === LEG_NONE_ID;
+  }
+  const status = document.getElementById('viewer-leg-status');
+  if (status) status.textContent = legId === LEG_NONE_ID
+    ? 'No legs in this configuration'
+    : (!legId && fallbackLegPreview ? 'Squared preview only' : '');
+}
+
+function applyLegVisibility(root = currentRenderRoot) {
+  if (!root) return;
+  root.children.forEach((part) => {
+    if (getPartConfig(part).role !== 'leg') return;
+    part.traverse((mesh) => {
+      if (!mesh.isMesh) return;
+      if (!legMeshVisibilityDefaults.has(mesh)) {
+        legMeshVisibilityDefaults.set(mesh, { castShadow: mesh.castShadow });
+      }
+      mesh.castShadow = legsVisible && legMeshVisibilityDefaults.get(mesh).castShadow;
+      const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      materials.filter(Boolean).forEach((material) => {
+        if (!legMaterialVisibilityDefaults.has(material)) {
+          legMaterialVisibilityDefaults.set(material, {
+            opacity: material.opacity,
+            transparent: material.transparent,
+            depthWrite: material.depthWrite
+          });
+        }
+        const original = legMaterialVisibilityDefaults.get(material);
+        const transparent = legsVisible ? original.transparent : true;
+        if (material.transparent !== transparent) {
+          material.transparent = transparent;
+          material.needsUpdate = true;
+        }
+        material.opacity = original.opacity * (legsVisible ? 1 : 0.2);
+        material.depthWrite = legsVisible ? original.depthWrite : false;
+      });
+    });
+  });
+}
+
 function syncChairControls() {
   const supported = ['mdl-dining', 'mdl-conference'].includes(state.selections?.model);
   const option = document.getElementById('viewer-chair-option');
@@ -4673,6 +4732,9 @@ function resolveViewerConfig(manifest, modelId) {
     }
   };
   const selectionContext = getCurrentViewerSelectionContext(modelId, { dimensionRules });
+  const legPreviewContext = !selectionContext.legId && fallbackLegPreview
+    ? { ...selectionContext, legId: 'leg-sample-04', tubeId: selectionContext.tubeId || 'tube-1x3' }
+    : selectionContext;
   const modelContract = mergeModelContract(defaults.modelContract, modelEntry.modelContract, dimensionRules);
 
   const resolvedConfig = {
@@ -4680,7 +4742,7 @@ function resolveViewerConfig(manifest, modelId) {
     ...modelEntry,
     parts: [
       ...getRenderableParts({ parts: defaults.parts || [] }),
-      ...getConfiguredLegParts(manifest, modelId, selectionContext),
+      ...getConfiguredLegParts(manifest, modelId, legPreviewContext),
       ...buildUChannelRenderableParts(selectionContext)
     ],
     camera,
@@ -4820,12 +4882,15 @@ function showReadyState(modelId, config = {}, manifest = null) {
   setViewerState('ready');
   setLiveStatus(`${title} 3D preview loaded.`);
   applyViewerSupportNotice(manifest || {}, modelId);
+  syncLegControls();
+  applyLegVisibility();
   chairConfig = config;
   void syncChairPreview();
 }
 
 export async function updateModel(modelId, { force = false } = {}) {
   if (!initialized) return;
+  syncLegControls();
 
   if (!modelId) {
     showEmptyState();
@@ -5011,6 +5076,20 @@ export function initViewerControls() {
   }
   syncChairControls();
 
+  const legCheckbox = document.getElementById('viewer-toggle-legs');
+  if (legCheckbox && legCheckbox.dataset.viewerBound !== 'true') {
+    legCheckbox.addEventListener('change', () => {
+      legsVisible = legCheckbox.checked;
+      const needsFallback = legsVisible && !getSelectedOption('legs') && !fallbackLegPreview;
+      if (needsFallback) fallbackLegPreview = true;
+      syncLegControls();
+      applyLegVisibility();
+      if (needsFallback) void updateModel(state.selections?.model, { force: true });
+    });
+    legCheckbox.dataset.viewerBound = 'true';
+  }
+  syncLegControls();
+
   const retryButton = document.getElementById('viewer-retry');
   if (retryButton && retryButton.dataset.viewerBound !== 'true') {
     retryButton.addEventListener('click', () => {
@@ -5191,6 +5270,7 @@ window.addEventListener('resize', () => {
 document.addEventListener('statechange', () => {
   if (!initialized) return;
   syncChairControls();
+  syncLegControls();
   const nextModelId = state && state.selections ? state.selections.model : null;
   const nextDesignId = state && state.selections ? state.selections.design || null : null;
   const nextMaterialId = state && state.selections && state.selections.options

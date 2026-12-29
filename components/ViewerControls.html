@@ -1,4 +1,24 @@
 <!-- Controls Bar -->
+<div class="viewer-scene-controls" role="group" aria-label="Scene options">
+  <label class="viewer-scene-checkbox" for="viewer-toggle-room">
+    <input id="viewer-toggle-room" type="checkbox" />
+    <span>Show room</span>
+  </label>
+  <div>
+    <label class="viewer-scene-checkbox" for="viewer-toggle-legs">
+      <input id="viewer-toggle-legs" type="checkbox" aria-describedby="viewer-leg-status" />
+      <span>Show legs</span>
+    </label>
+    <span id="viewer-leg-status" class="viewer-chair-status" role="status" aria-live="polite" aria-atomic="true"></span>
+  </div>
+  <div id="viewer-chair-option" hidden>
+    <label class="viewer-scene-checkbox" for="viewer-toggle-chairs">
+      <input id="viewer-toggle-chairs" type="checkbox" aria-describedby="viewer-chair-status" />
+      <span>Show chairs</span>
+    </label>
+    <span id="viewer-chair-status" class="viewer-chair-status" role="status" aria-live="polite" aria-atomic="true"></span>
+  </div>
+</div>
 <div id="viewer-controls" class="viewer-controls" aria-label="3D viewer controls">
   <div class="viewer-control-group" aria-label="Orbit controls">
     <div class="viewer-control-buttons">
@@ -50,18 +70,5 @@
       </button>
     </div>
     <span class="viewer-control-label">EXIT</span>
-  </div>
-</div>
-<div class="viewer-scene-controls" role="group" aria-label="Scene options">
-  <label class="viewer-scene-checkbox" for="viewer-toggle-room">
-    <input id="viewer-toggle-room" type="checkbox" />
-    <span>Show room</span>
-  </label>
-  <div id="viewer-chair-option" hidden>
-    <label class="viewer-scene-checkbox" for="viewer-toggle-chairs">
-      <input id="viewer-toggle-chairs" type="checkbox" aria-describedby="viewer-chair-status" />
-      <span>Show chairs</span>
-    </label>
-    <span id="viewer-chair-status" class="viewer-chair-status" role="status" aria-live="polite" aria-atomic="true"></span>
   </div>
 </div>
