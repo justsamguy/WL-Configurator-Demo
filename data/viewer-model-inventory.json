@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "reviewedAt": "2026-08-30",
+  "reviewedAt": "2026-12-29",
   "notes": [
-    "Inventory records runtime viewer assets only. Do not delete legacy candidates until the v1.2 model review confirms they are unused outside the viewer.",
+    "Inventory records runtime, retained-source, and reference viewer assets. Legacy tabletop candidates remain inputs to the contract export script and must be retained.",
     "Source Blender paths are local source candidates observed on Sam's workstation; exact export lineage still needs review for tabletop files."
   ],
   "activeAssets": [
@@ -52,13 +52,6 @@
       "sourceStatus": "generated"
     },
     {
-      "assetPath": "assets/models/contract/tabletop-wood-angled-corners-chamfered-source.glb",
-      "role": "tabletop-wood-angled-corner-chamfer-combination-override",
-      "usedBy": ["viewer-models.defaults.parts.tabletop.combinationAssetPaths.addon-angled-corners+addon-chamfered-edges"],
-      "sourceScript": "scripts/create-edge-profile-tabletop-assets.py",
-      "sourceStatus": "generated"
-    },
-    {
       "assetPath": "assets/models/contract/tabletop-epoxy-source.glb",
       "role": "tabletop-epoxy-preview",
       "usedBy": ["viewer-models.defaults.parts.tabletop-epoxy"],
@@ -91,13 +84,6 @@
       "assetPath": "assets/models/contract/tabletop-epoxy-angled-corners-source.glb",
       "role": "tabletop-epoxy-angled-corners-override",
       "usedBy": ["viewer-models.defaults.parts.tabletop-epoxy.addonAssetPaths.addon-angled-corners"],
-      "sourceScript": "scripts/create-edge-profile-tabletop-assets.py",
-      "sourceStatus": "generated"
-    },
-    {
-      "assetPath": "assets/models/contract/tabletop-epoxy-angled-corners-chamfered-source.glb",
-      "role": "tabletop-epoxy-angled-corner-chamfer-combination-override",
-      "usedBy": ["viewer-models.defaults.parts.tabletop-epoxy.combinationAssetPaths.addon-angled-corners+addon-chamfered-edges"],
       "sourceScript": "scripts/create-edge-profile-tabletop-assets.py",
       "sourceStatus": "generated"
     },
@@ -188,6 +174,12 @@
       "matchingLocalGlbs": ["Dropbox/Table Design Models/Leg Models/GLB/table-leg-tripod-dining-3x1-28Hx38W.glb"],
       "sourceBlendCandidates": ["Dropbox/Table Design Models/Leg Models/BLEND/table-leg-tripod-dining-3x1-28Hx38W.blend"],
       "sourceStatus": "candidate"
+    },
+    {
+      "assetPath": "assets/models/sit-stand-desk-frame-72in.glb",
+      "role": "leg-base",
+      "usedBy": ["viewer-models.defaults.legAssets.leg-sit-stand"],
+      "sourceStatus": "source-lineage-not-confirmed"
     }
   ],
   "runtimeCodeAssets": [
@@ -201,6 +193,11 @@
     }
   ],
   "referenceAssets": [
+    {
+      "assetPath": "assets/models/Solid Wood Top.glb",
+      "role": "future-design-source",
+      "notes": "Retained by Sam for the next Solid Wood design implementation; not currently loaded at runtime."
+    },
     {
       "assetPath": "assets/models/reference-originals/Walnut tabletop.original.glb",
       "sourceAssetPath": "assets/models/Walnut tabletop.glb",
@@ -229,18 +226,6 @@
     {
       "assetPath": "assets/models/textures/epoxy-edited-multi-grey.glb",
       "reason": "Superseded by assets/models/contract/tabletop-epoxy-source.glb. Kept for visual/reference comparison."
-    },
-    {
-      "assetPath": "assets/models/2x4_ Hourglass 28x28.glb",
-      "reason": "Not referenced by data/viewer-models.json. Similar to active table-leg-hourglass-2x4-28Hx28W.glb but hash does not match."
-    },
-    {
-      "assetPath": "assets/models/3D Cube Placeholder.glb",
-      "reason": "Not referenced by data/viewer-models.json. Keep only if another non-viewer path still uses the placeholder."
-    },
-    {
-      "assetPath": "assets/models/Solid Wood Top.glb",
-      "reason": "Not referenced by data/viewer-models.json. Source blend exists, but current viewer uses Walnut tabletop.glb."
     }
   ]
 }
