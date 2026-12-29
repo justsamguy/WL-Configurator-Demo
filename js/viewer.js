@@ -4372,12 +4372,12 @@ function fitRoomToTable(metrics) {
   side.position.set(target.x - width / 2, ground + height / 2, target.z);
 }
 
-function toggleRoom() {
-  roomVisible = !roomVisible;
+function setRoomVisible(visible) {
+  roomVisible = Boolean(visible);
   if (roomGroup) roomGroup.visible = roomVisible;
   if (floorMesh) floorMesh.visible = !roomVisible;
-  const button = document.getElementById('viewer-toggle-room');
-  if (button) button.setAttribute('aria-pressed', String(roomVisible));
+  const checkbox = document.getElementById('viewer-toggle-room');
+  if (checkbox) checkbox.checked = roomVisible;
 }
 
 function applyUChannelMaterial(material) {
@@ -4913,7 +4913,6 @@ export function initViewerControls() {
     'viewer-orbit-right': () => orbitCamera(1),
     'viewer-zoom-in': () => zoomCamera(1),
     'viewer-zoom-out': () => zoomCamera(-1),
-    'viewer-toggle-room': () => toggleRoom(),
     'reset-view': () => resetView()
   };
 
@@ -4923,6 +4922,15 @@ export function initViewerControls() {
     button.addEventListener('click', handler);
     button.dataset.viewerBound = 'true';
   });
+
+  const roomCheckbox = document.getElementById('viewer-toggle-room');
+  if (roomCheckbox) {
+    roomCheckbox.checked = roomVisible;
+    if (roomCheckbox.dataset.viewerBound !== 'true') {
+      roomCheckbox.addEventListener('change', () => setRoomVisible(roomCheckbox.checked));
+      roomCheckbox.dataset.viewerBound = 'true';
+    }
+  }
 
   const retryButton = document.getElementById('viewer-retry');
   if (retryButton && retryButton.dataset.viewerBound !== 'true') {

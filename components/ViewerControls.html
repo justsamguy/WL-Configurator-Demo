@@ -43,15 +43,6 @@
     <span class="viewer-control-label">Reset</span>
   </div>
 
-  <div class="viewer-control-group" aria-label="Room controls">
-    <div class="viewer-control-buttons">
-      <button id="viewer-toggle-room" type="button" class="control-btn" aria-label="Show room" aria-pressed="false">
-        <i class="fa-solid fa-house" aria-hidden="true"></i>
-      </button>
-    </div>
-    <span class="viewer-control-label">Room</span>
-  </div>
-
   <div class="viewer-control-group viewer-exit-group" aria-label="Exit preview controls">
     <div class="viewer-control-buttons">
       <button id="mobile-viewer-exit" type="button" class="control-btn viewer-exit-btn" aria-label="Exit 3D preview and open menu">
@@ -60,4 +51,10 @@
     </div>
     <span class="viewer-control-label">EXIT</span>
   </div>
+</div>
+<div class="viewer-scene-controls" role="group" aria-label="Scene options">
+  <label class="viewer-scene-checkbox" for="viewer-toggle-room">
+    <input id="viewer-toggle-room" type="checkbox" />
+    <span>Show room</span>
+  </label>
 </div>
