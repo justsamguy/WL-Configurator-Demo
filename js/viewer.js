@@ -225,6 +225,8 @@ let camera = null;
 let controls = null;
 let loader = null;
 let floorMesh = null;
+let roomGroup = null;
+let roomVisible = false;
 let tabletopGlareLight = null;
 let initialized = false;
 let manifestPromise = null;
@@ -4325,6 +4327,57 @@ function applyViewerTheme() {
 
   scene.background = new THREE.Color(isDark ? 0x0f172a : 0xf3f7fb);
   floorMesh.material.color.setHex(isDark ? 0x1b2538 : 0xe7eef6);
+  if (roomGroup) {
+    roomGroup.children.forEach((mesh) => {
+      mesh.material.color.setHex(mesh.name === 'room-floor'
+        ? (isDark ? 0x364152 : 0xd5cec2)
+        : (isDark ? 0x596474 : 0xe5e1d9));
+    });
+  }
+}
+
+function createRoom() {
+  roomGroup = new THREE.Group();
+  roomGroup.name = 'preview-room';
+  ['room-floor', 'room-back-wall', 'room-side-wall'].forEach((name) => {
+    const mesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(1, 1),
+      new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0 })
+    );
+    mesh.name = name;
+    mesh.receiveShadow = true;
+    roomGroup.add(mesh);
+  });
+  roomGroup.visible = roomVisible;
+  scene.add(roomGroup);
+}
+
+function fitRoomToTable(metrics) {
+  if (!roomGroup) return;
+  const { size, target, maxDim } = metrics;
+  // Keep ample circulation space around every table without affecting camera framing.
+  const clearance = maxDim * 0.75;
+  const width = size.x + clearance * 2;
+  const depth = size.z + clearance * 2;
+  const height = Math.max(size.y * 2.5, maxDim * 1.1);
+  const ground = -0.012;
+  const [floor, back, side] = roomGroup.children;
+  floor.rotation.x = -Math.PI / 2;
+  floor.scale.set(width, depth, 1);
+  floor.position.set(target.x, ground, target.z);
+  back.scale.set(width, height, 1);
+  back.position.set(target.x, ground + height / 2, target.z - depth / 2);
+  side.rotation.y = Math.PI / 2;
+  side.scale.set(depth, height, 1);
+  side.position.set(target.x - width / 2, ground + height / 2, target.z);
+}
+
+function toggleRoom() {
+  roomVisible = !roomVisible;
+  if (roomGroup) roomGroup.visible = roomVisible;
+  if (floorMesh) floorMesh.visible = !roomVisible;
+  const button = document.getElementById('viewer-toggle-room');
+  if (button) button.setAttribute('aria-pressed', String(roomVisible));
 }
 
 function applyUChannelMaterial(material) {
@@ -4466,6 +4519,7 @@ function applyFramingMetrics(metrics, config = {}, { preserveView = false, previ
     const floorScale = Math.max(maxDim * 3, 6);
     floorMesh.scale.setScalar(floorScale);
   }
+  fitRoomToTable(metrics);
 
   return {
     size: {
@@ -4859,6 +4913,7 @@ export function initViewerControls() {
     'viewer-orbit-right': () => orbitCamera(1),
     'viewer-zoom-in': () => zoomCamera(1),
     'viewer-zoom-out': () => zoomCamera(-1),
+    'viewer-toggle-room': () => toggleRoom(),
     'reset-view': () => resetView()
   };
 
@@ -4998,6 +5053,7 @@ export async function initViewer() {
   floorMesh.position.y = -0.01;
   floorMesh.receiveShadow = true;
   scene.add(floorMesh);
+  createRoom();
 
   controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;

@@ -681,6 +681,12 @@ header .flex.justify-center.items-center {
   height: auto;
 }
 
+#viewer-controls #viewer-toggle-room[aria-pressed="true"] {
+  background: #2563eb;
+  border-color: #93c5fd;
+  color: #ffffff;
+}
+
 .orthographic-tabletop {
   fill: #d6b46b;
   fill-opacity: 0.38;
