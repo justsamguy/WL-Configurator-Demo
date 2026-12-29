@@ -735,13 +735,15 @@ header .flex.justify-center.items-center {
     display: block;
     grid-column: 1 / -1;
     grid-row: 4 / 5;
-    padding: 1.5rem clamp(1rem, 3vw, 3rem) 2.5rem;
+    padding: 1.5rem 0.5rem 2.5rem;
     background: #f8fafc;
   }
 
   body.stage-7 #summary-orthographic-desktop-host .summary-orthographic-section {
-    width: min(100%, 1200px);
-    margin: 0 auto;
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
+    margin: 0;
   }
 
   body.stage-7 #summary-orthographic-desktop-host .summary-orthographic-grid {
