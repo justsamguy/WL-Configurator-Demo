@@ -27,8 +27,8 @@ for (const legs of ['leg-none', 'leg-sample-04', 'leg-sample-07']) {
 const designs = JSON.parse(fs.readFileSync('data/designs.json', 'utf8'));
 for (const design of designs) {
   for (const [model, price] of Object.entries(design.prices)) {
-    const expected = model === 'mdl-desk' ? 4250
-      : (model === 'mdl-coffee' ? 4450 : 4950) + ({ 'des-slab': 500, 'des-encasement': 1000 }[design.id] || 0);
+    const expected = (model === 'mdl-desk' ? 4250 : model === 'mdl-coffee' ? 4450 : 4950)
+      + ({ 'des-slab': 500, 'des-encasement': 1000 }[design.id] || 0);
     assert.equal(price + 600, expected, `${design.id}/${model}: starting price changed`);
     checks++;
   }

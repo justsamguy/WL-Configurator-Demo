@@ -7,4 +7,4 @@
 - Summary/export dimension descriptions and PDF overall dimensions omit height for `leg-none`; orthographic views omit the legs and overall-height annotation. Tabletop thickness remains a separate technical specification.
 - Existing shipping/crate estimates and waterfall geometry calculations are not changed by this pricing adjustment.
 
-Review flag: desk starting prices are $4,250 across all designs, below the other models and without Slab/Encasement uplifts. These original relative prices are preserved pending Sam's review.
+Sam confirmed desks should retain their lower baseline while using the same design uplifts: River/Encased Slab start at $4,250, Slab at $4,750 (+$500), and Encasement at $5,250 (+$1,000), including the standard $600 base. Custom retains its $4,250 numeric baseline plus separately quoted design details.

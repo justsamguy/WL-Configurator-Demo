@@ -6,7 +6,7 @@
 - Edge customizations in the viewer — complete for supported individual profiles. Squoval and the angled-corners + chamfered-edges combination intentionally remain unmodeled and display a viewer notice.
 - Review active vs legacy 3D model assets for this version: identify which app GLBs are still needed, which source Blender files own them, and which files should be removed or re-exported before model-contract edge work continues.
 - Dining/conference chair previews implemented: photo-reference model, dynamic estimated seating, separate checkbox, and first-enable-only loading.
-- Tabletop/base pricing separated; no-leg configurations disable height, omit its surcharge, and omit overall height from Summary/PDF. Review flagged $4,250 desk starting prices (identical across designs); other pricing rules and separately quoted options remain unchanged.
+- Tabletop/base pricing separated; no-leg configurations disable height, omit its surcharge, and omit overall height from Summary/PDF. Desk prices retain their lower baseline with matching Slab/Encasement premiums; other pricing rules and separately quoted options remain unchanged.
 - Unhide Keystone option for conference tables and add dimension handling.
 - make desk minimum dimensions display an error just like max dimnensions. when an invalid dimension size is input, it should visibly error, not silently revert.
 - change "you can have any color as long as its black" tooltip to "Sit-Stand base is only in black. For other colors, choose custom."
