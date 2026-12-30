@@ -285,8 +285,8 @@ header .flex.justify-center.items-center {
   border: 2px solid var(--summary-tooltip-border, rgba(16,24,40,0.08));
   box-shadow: 0 6px 18px var(--summary-tooltip-shadow, rgba(16,24,40,0.08));
   border-radius: 8px;
-  padding: 12px;
-  width: 320px;
+  padding: 13.2px;
+  width: 352px;
   max-width: calc(100vw - 24px);
   box-sizing: border-box;
   line-height: 1.4;
@@ -297,7 +297,7 @@ header .flex.justify-center.items-center {
 .summary-tooltip .tooltip-header {
   border-bottom: 1px solid var(--summary-tooltip-divider, rgba(16,24,40,0.04));
   padding-bottom: 6px;
-  font-size: 0.9rem;
+  font-size: 0.99rem;
   font-weight: 600;
   color: var(--summary-tooltip-heading, #111827);
 }
@@ -308,7 +308,7 @@ header .flex.justify-center.items-center {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 0.9rem;
+  font-size: 0.99rem;
   font-weight: 600;
   color: var(--summary-tooltip-heading, #111827);
 }
@@ -322,7 +322,7 @@ header .flex.justify-center.items-center {
   grid-template-columns: minmax(0, 1fr) auto;
   column-gap: 12px;
   align-items: start;
-  font-size: 0.85rem;
+  font-size: 0.935rem;
   color: var(--summary-tooltip-text, #374151);
 }
 .summary-tooltip-row[data-stage-index] {
@@ -355,7 +355,7 @@ header .flex.justify-center.items-center {
   text-align: right;
 }
 .summary-tooltip-empty {
-  font-size: 0.85rem;
+  font-size: 0.935rem;
   color: var(--summary-tooltip-muted, #6b7280);
 }
 
@@ -883,6 +883,17 @@ header .flex.justify-center.items-center {
   outline-offset: 2px;
 }
 
+.summary-shipping-weights {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.4rem 0.75rem;
+  margin: 1rem 0;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+.summary-shipping-weights[hidden], #summary-shipping-fields[hidden] { display: none; }
+.summary-shipping-weights dd { margin: 0; text-align: right; font-weight: 600; }
+
 .summary-shipping-fields {
   display: grid;
   grid-template-columns: 1fr;
@@ -1148,10 +1159,13 @@ header .flex.justify-center.items-center {
   z-index: 220; /* above header/controls */
   background: rgba(0,0,0,0.86);
   color: #fff;
-  padding: 6px 10px;
+  padding: 6.6px 11px;
   border-radius: 6px;
-  font-size: calc(12px + 2pt);
-  white-space: nowrap;
+  font-size: calc(13.2px + 2.2pt);
+  max-width: calc(100vw - 24px);
+  box-sizing: border-box;
+  white-space: normal;
+  overflow-wrap: anywhere;
   pointer-events: none; /* don't intercept mouse events */
   transform: translateY(0);
   transition: opacity 120ms ease, transform 120ms ease;
@@ -1609,9 +1623,9 @@ header .site-logo {
   bottom: 100%;
   background-color: rgba(0, 0, 0, 0.8);
   color: white;
-  padding: 4px 8px;
+  padding: 4.4px 8.8px;
   border-radius: 4px;
-  font-size: calc(12px + 2pt);
+  font-size: calc(13.2px + 2.2pt);
   white-space: nowrap;
   z-index: 10;
   margin-bottom: 5px;
@@ -6532,6 +6546,7 @@ body.stage-1 #designs-stage-section .stage-options-grid .option-card .option-car
   justify-content: center;
   box-sizing: border-box;
   font-size: 0.78rem;
+  font-weight: 700;
   line-height: 1;
   cursor: pointer;
   user-select: none;

@@ -1142,6 +1142,35 @@ export function buildPriceBreakdown(priceData) {
     .filter(entry => entry.label);
 }
 
+function renderShippingWeights(selections) {
+  const root = document.getElementById('summary-shipping-weights');
+  if (!root) return;
+  const dimensions = resolveTableDimensions(selections);
+  root.replaceChildren();
+  root.hidden = !dimensions;
+  if (!dimensions) return;
+  const { length, width, height } = dimensions;
+  const options = selections.options || {};
+  const waterfallCount = getWaterfallEdgeCount({ selections });
+  const tableWeight = getTabletopWeight({ length, width, height, waterfallCount })
+    + getLegWeight({ legId: options.legs, tubeId: options['tube-size'], length, width, height, waterfallCount })
+    + getAddonWeight(options.addon || [], length, width, { selections });
+  const emptyCrateWeight = calculateEmptyCrateWeight(length + 7, width + 7, height + 10);
+  const entries = [
+    ['Estimated table weight', formatWeight(tableWeight)],
+    ['Reference crate dimensions', formatDimensionTriple(length + 7, width + 7, height + 10)],
+    ['Estimated empty crate weight', formatWeight(emptyCrateWeight)],
+    ['Estimated loaded crate weight', formatWeight(tableWeight + emptyCrateWeight)]
+  ];
+  entries.forEach(([label, value]) => {
+    const term = document.createElement('dt');
+    const description = document.createElement('dd');
+    term.textContent = label;
+    description.textContent = value;
+    root.append(term, description);
+  });
+}
+
 export async function populateSummaryPanel() {
   const optionsRoot = document.getElementById('summary-options-groups');
   const total = document.getElementById('summary-total-price');
@@ -1177,6 +1206,7 @@ export async function populateSummaryPanel() {
   const finalTotal = totalValue + shippingCost;
   total.textContent = formatTotalCurrency(finalTotal);
   renderOrthographicViews(selections);
+  renderShippingWeights(selections);
 }
 
 async function writeClipboardText(text) {
@@ -1995,6 +2025,7 @@ function initShippingControls() {
   const quote = document.getElementById('shipping-quote-separately');
   const international = document.getElementById('shipping-international');
   const local = document.getElementById('shipping-local-delivery');
+  const standard = document.getElementById('shipping-standard');
   const zip = document.getElementById('shipping-zip');
   const region = document.getElementById('shipping-region');
   const fields = document.getElementById('summary-shipping-fields');
@@ -2123,6 +2154,7 @@ function initShippingControls() {
     const disabled = !!(quote && quote.checked) || !!(international && international.checked) || localDelivery;
     const effectiveDisabled = disabled || glassLocked;
     if (fields) {
+      fields.hidden = effectiveDisabled;
       fields.classList.toggle('is-disabled', effectiveDisabled);
       fields.setAttribute('aria-disabled', effectiveDisabled ? 'true' : 'false');
     }
@@ -2196,10 +2228,12 @@ function initShippingControls() {
     populateSummaryPanel();
   };
 
-  const optionInputs = [quote, international, local].filter(Boolean);
+  const optionInputs = [standard, quote, international, local].filter(Boolean);
   const handleOptionChange = (event) => {
     const changed = event.target;
     if (!changed || !changed.checked) {
+      if (changed === standard && quote) quote.checked = true;
+      else if (!optionInputs.some(input => input.checked) && standard) standard.checked = true;
       updateState();
       updateTotal();
       return;

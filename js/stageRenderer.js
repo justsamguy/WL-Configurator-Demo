@@ -438,6 +438,7 @@ function reorderAddonGroupsForModel(groups = [], modelId = '') {
     moveBefore('Monitor Arms', 'Tech');
   }
 
+  moveToIndex('Custom River Design', 0);
   return ordered;
 }
 
@@ -508,13 +509,14 @@ export function renderAddonsDropdown(container, data = [], currentState = {}) {
     // Header (clickable to expand/collapse)
     const header = document.createElement('button');
     header.className = 'addons-dropdown-header';
+    header.type = 'button';
     header.setAttribute('aria-expanded', 'false');
 
     const headerMain = document.createElement('div');
     headerMain.className = 'addons-dropdown-header-main';
 
-    const chevron = document.createElement('svg');
-    chevron.className = 'addons-dropdown-chevron';
+    const chevron = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    chevron.setAttribute('class', 'addons-dropdown-chevron');
     chevron.setAttribute('fill', 'none');
     chevron.setAttribute('viewBox', '0 0 24 24');
     chevron.setAttribute('stroke', 'currentColor');
@@ -528,24 +530,22 @@ export function renderAddonsDropdown(container, data = [], currentState = {}) {
     const price = document.createElement('div');
     price.className = 'addons-dropdown-price';
 
-    const indicator = document.createElement('div');
-    indicator.className = 'addons-dropdown-indicator';
-    indicator.setAttribute('data-group-id', group.title.toLowerCase().replace(/\s+/g, '-'));
-
     const headerMeta = document.createElement('div');
     headerMeta.className = 'addons-dropdown-header-meta';
     headerMeta.appendChild(price);
-    headerMeta.appendChild(indicator);
 
-    headerMain.appendChild(chevron);
     headerMain.appendChild(title);
     headerMain.appendChild(headerMeta);
+    headerMain.appendChild(chevron);
 
     header.appendChild(headerMain);
 
     // Content (expandable)
     const content = document.createElement('div');
     content.className = 'addons-dropdown-content';
+    content.id = `addons-group-${group.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+    content.inert = true;
+    header.setAttribute('aria-controls', content.id);
 
     const intro = buildAddonIntro(group);
     content.appendChild(intro);
@@ -920,6 +920,7 @@ export function renderAddonsDropdown(container, data = [], currentState = {}) {
       }
 
       tile.classList.toggle('expanded');
+      content.inert = isExpanded;
       header.setAttribute('aria-expanded', !isExpanded);
       if (!isExpanded) {
         requestAnimationFrame(() => scrollElementToTop(tile));

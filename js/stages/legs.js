@@ -14,7 +14,7 @@ const SIT_STAND_LEG_ID = 'leg-sit-stand';
 const SIT_STAND_MAX_LENGTH = 84;
 const SIT_STAND_MAX_WIDTH = 42;
 const SIT_STAND_ALLOWED_LEG_FINISH_IDS = new Set(['leg-finish-02', 'leg-finish-08']);
-const SIT_STAND_FINISH_TOOLTIP = "You can pick any color as long as it's black!";
+const SIT_STAND_FINISH_TOOLTIP = 'Sit-Stand base is only in black. For other colors, choose custom.';
 
 function getSitStandSizeTooltip(appState = state) {
   const selections = appState && appState.selections ? appState.selections : {};

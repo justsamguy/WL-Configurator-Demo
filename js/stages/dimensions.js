@@ -337,7 +337,7 @@ function updateAxisInputConstraints() {
 function updateAxisValidationDescriptions(axis, validationEl) {
   if (!validationEl || !validationEl.id) return;
   const hasMessage = validationEl.textContent.trim().length > 0;
-  document.querySelectorAll(`.control-button[data-axis="${axis}"]`).forEach(btn => {
+  document.querySelectorAll(`.control-button[data-axis="${axis}"], .control-input[data-axis="${axis}"]`).forEach(btn => {
     if (hasMessage) btn.setAttribute('aria-describedby', validationEl.id);
     else btn.removeAttribute('aria-describedby');
   });
@@ -387,6 +387,10 @@ function updateValidationMessage(axis) {
   if (axis === 'length') value = currentDimensions.length;
   else if (axis === 'width') value = currentDimensions.width;
   else if (axis === 'height-custom') value = currentDimensions.heightCustom;
+  const input = document.querySelector(`.control-input[data-axis="${axis}"]`);
+  if (input && (input.value !== '' || input.dataset.edited === 'true')) {
+    value = input.value === '' ? NaN : Number(input.value);
+  }
   
   if (value === null) {
     validationEl.textContent = '';
@@ -394,13 +398,14 @@ function updateValidationMessage(axis) {
     return;
   }
   
-  if (!validateAxisValue(axis, value)) {
-    const constraints = getConstraints();
-    const range = constraints[axis];
-    validationEl.textContent = `Must be between ${range.min} and ${range.max}″`;
+  if (!Number.isFinite(value)) {
+    validationEl.textContent = 'Enter a valid number.';
+  } else if (!validateAxisValue(axis, value)) {
+    validationEl.textContent = `Must be between ${input.min} and ${input.max}″`;
   } else {
     validationEl.textContent = '';
   }
+  if (input) input.setAttribute('aria-invalid', validationEl.textContent ? 'true' : 'false');
 
   updateAxisValidationDescriptions(axis, validationEl);
 }
@@ -557,7 +562,7 @@ function hasVisibleRangeInvalidInput() {
     if (input.disabled || input.closest('.hidden') || input.offsetParent === null) return false;
     const validity = input.validity;
     if (!validity) return false;
-    return validity.rangeUnderflow || validity.rangeOverflow || validity.badInput;
+    return validity.rangeUnderflow || validity.rangeOverflow || validity.badInput || (input.dataset.edited === 'true' && input.value === '');
   });
 }
 
@@ -831,9 +836,14 @@ function initNumericInputs() {
     if (!input || input.disabled) return;
     
     const axis = input.getAttribute('data-axis');
-    const value = parseInt(input.value, 10);
+    input.dataset.edited = 'true';
+    const value = input.value === '' ? NaN : Number(input.value);
     
-    if (isNaN(value)) return;
+    if (!Number.isFinite(value)) {
+      updateValidationMessage(axis);
+      updateApplyButtonState();
+      return;
+    }
     
     if (axis === 'length') {
       if (isRoundDesignSelected()) {

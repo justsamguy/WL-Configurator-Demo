@@ -372,30 +372,12 @@ const getGroupSelectionStats = (tile) => {
   return stats;
 };
 
-// Function to update indicator for a specific group
+// Retain the existing refresh API while headers now display only the group price.
 function updateIndicator(tile, stats) {
   if (!tile) return;
 
-  const indicator = tile.querySelector('.addons-dropdown-indicator');
-  if (!indicator) return;
-
   const price = tile.querySelector('.addons-dropdown-price');
   const resolvedStats = stats || getGroupSelectionStats(tile);
-
-  indicator.className = 'addons-dropdown-indicator';
-  if (resolvedStats.totalCount > 0 && resolvedStats.activeCount === 0) {
-    indicator.classList.add('unavailable');
-    indicator.setAttribute('data-tooltip', 'This customization is currently unavailable.');
-  } else if (resolvedStats.selectedCount === 0) {
-    indicator.classList.remove('partial', 'full');
-    indicator.removeAttribute('data-tooltip');
-  } else if (resolvedStats.selectedCount === resolvedStats.activeCount) {
-    indicator.classList.add('full');
-    indicator.removeAttribute('data-tooltip');
-  } else {
-    indicator.classList.add('partial');
-    indicator.removeAttribute('data-tooltip');
-  }
 
   if (price) {
     if (resolvedStats.selectedCount > 0) {

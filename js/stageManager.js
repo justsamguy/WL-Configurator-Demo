@@ -620,15 +620,14 @@ async function updateLivePrice() {
   elAmount.textContent = formatPrice(managerState.config.price || 0);
 }
 
-function resetDesktopStageScroll() {
-  if (isMobileViewport()) return;
-  [
-    document.querySelector('#app-sidebar .sidebar-scroll'),
-    document.getElementById('app-sidebar'),
-    document.getElementById('app-main')
-  ].filter(Boolean).forEach((element) => {
-    element.scrollTop = 0;
-  });
+let lastDepartedStage = null;
+let lastStageScroll = [];
+
+function getStageScrollContainers() {
+  return [...new Set([
+    ...document.querySelectorAll('#app-sidebar, #app-sidebar .sidebar-scroll, #app-main, #main-stage-host'),
+    document.scrollingElement
+  ].filter(Boolean))];
 }
 
 async function setStage(index, options = {}) {
@@ -638,6 +637,8 @@ async function setStage(index, options = {}) {
 
   // If the configurator was reset (no model selected), clear unlocked/completed progress.
   if (index === 0 && !(appState && appState.selections && appState.selections.model)) {
+    lastDepartedStage = null;
+    lastStageScroll = [];
     for (let i = 1; i < STAGES.length; i++) {
       managerState.completed[i] = false;
       managerState.opened[i] = false;
@@ -728,6 +729,12 @@ async function setStage(index, options = {}) {
     }
   }
   if (index !== managerState.current) clearActiveValidationPrompt();
+  const returningToLastStage = index === lastDepartedStage;
+  const restoreScroll = returningToLastStage ? lastStageScroll : [];
+  if (index !== previousStage) {
+    lastStageScroll = getStageScrollContainers().map(element => ({ element, top: element.scrollTop }));
+    lastDepartedStage = previousStage;
+  }
   managerState.current = index;
   managerState.opened[index] = true;
   updateStageButtons();
@@ -989,7 +996,12 @@ async function setStage(index, options = {}) {
     }
   }));
   if (previousStage !== managerState.current) {
-    requestAnimationFrame(resetDesktopStageScroll);
+    requestAnimationFrame(() => {
+      if (managerState.current !== index) return;
+      getStageScrollContainers().forEach(element => {
+        element.scrollTop = restoreScroll.find(saved => saved.element === element)?.top || 0;
+      });
+    });
   }
   
   // After entering a stage, check if pre-selected options make it complete

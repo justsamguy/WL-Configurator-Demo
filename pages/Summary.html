@@ -24,6 +24,10 @@
       </div>
       <div class="summary-shipping-options">
         <label class="summary-shipping-choice">
+          <input id="shipping-standard" type="checkbox" class="summary-shipping-choice-input" checked>
+          <span class="summary-shipping-choice-label">Shipping</span>
+        </label>
+        <label class="summary-shipping-choice">
           <input id="shipping-quote-separately" type="checkbox" class="summary-shipping-choice-input">
           <span class="summary-shipping-choice-label">Quote separately</span>
         </label>
@@ -50,6 +54,7 @@
           <div id="shipping-estimate" class="summary-shipping-input summary-shipping-estimate" aria-live="polite" aria-atomic="true">--</div>
         </div>
       </div>
+      <dl id="summary-shipping-weights" class="summary-shipping-weights" aria-live="polite" aria-atomic="true" hidden></dl>
       <div id="summary-shipping-toggles" class="summary-shipping-toggles" aria-hidden="true">
         <div class="summary-shipping-switch-group">
           <div class="summary-shipping-switch summary-shipping-switch-static">

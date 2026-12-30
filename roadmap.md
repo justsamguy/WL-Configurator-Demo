@@ -8,23 +8,26 @@
 - Dining/conference chair previews implemented: photo-reference model, dynamic estimated seating, separate checkbox, and first-enable-only loading.
 - Tabletop/base pricing separated; no-leg configurations disable height, omit its surcharge, and omit overall height from Summary/PDF. Desk prices retain their lower baseline with matching Slab/Encasement premiums; other pricing rules and separately quoted options remain unchanged.
 - Unhide Keystone option for conference tables and add dimension handling.
-- make desk minimum dimensions display an error just like max dimnensions. when an invalid dimension size is input, it should visibly error, not silently revert.
-- change "you can have any color as long as its black" tooltip to "Sit-Stand base is only in black. For other colors, choose custom."
-- in customization headers, the header's checkbox uses the same visual as the options within, making it confusing. replace the checkbox with up/down chevron changing based on if the header is opened or closed, and just keep the +price total.
 - Add dedicated model for slab design layout 
 - add dedicated models for all designs that currently don't have one
-- Put custom river at the top of customizations.
 - add color picker wheel to custom resin color so people can see what the table looks like in the viewer.
-- make the card info buttons bold
-- always open a stage to the top of it's scroll reach unless it was the last previously opened stage
 - think of ways to make it clear how people provide custom instructions (custom river, color, logo, etc.)
-- Add "Shipping" button option alongside the other shipping buttons and that show/hides the zip code/region inputs
-- add the est. shipping weight + crate to the summary so people see how heavy their table is
 - add "half shelf" option to the bottom shelf customization (a smaller bottom shelf)
-- make tooltips and their font 10% bigger
 - add solid wood top as a design
 - add different room decor/texture depending on the model
 - add different chairs for conference table model
+- Review shipping estimate assumptions: sit/stand base weight is not defined, and tabletop-only crate height still uses the remembered overall height. Do not invent weights or packing rules without review.
+
+### Completed QoL — 2026-12-30
+- Visible minimum/maximum/empty dimension errors; invalid edits stay visible without altering the last valid configuration.
+- Clear Sit-Stand black-only tooltip wording.
+- Customization-header expand/collapse chevrons instead of checkbox-style indicators; group prices retained.
+- Custom River Design first in customization groups.
+- Bold card info buttons.
+- Stages open at the top, except immediate returns to the most recently left stage restore its scroll position (desktop and mobile).
+- Explicit Shipping mode alongside the other choices; non-standard modes hide address fields without clearing the ZIP.
+- Summary table/crate weight and reference crate dimensions using the existing PDF estimation rules.
+- Tooltip text and sizing enlarged by 10%, constrained to the viewport.
 
 ## v2.0
 - Rebuild app in React.js to allow for updates to be pushed to branches and immediately reflect in-browser. (Confirm if this will happen on the internet because of browser caching.)
