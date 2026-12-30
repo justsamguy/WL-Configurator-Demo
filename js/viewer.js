@@ -4442,7 +4442,7 @@ function applyLegVisibility(root = currentRenderRoot) {
           material.transparent = transparent;
           material.needsUpdate = true;
         }
-        material.opacity = original.opacity * (legsVisible ? 1 : 0.2);
+        material.opacity = original.opacity * (legsVisible ? 1 : 0.05);
         material.depthWrite = legsVisible ? original.depthWrite : false;
       });
     });

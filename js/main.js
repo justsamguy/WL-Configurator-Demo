@@ -263,6 +263,13 @@ function setMobileMenuOpen(open) {
   }
 }
 
+function canOpenMobileViewer() {
+  const stage = window.stageManager && typeof window.stageManager.getCurrentStage === 'function'
+    ? window.stageManager.getCurrentStage()
+    : -1;
+  return stage > 1 && !!state.selections?.design;
+}
+
 function syncMobileViewerDisplay(open) {
   const viewerFrame = document.getElementById('viewer-frame');
   const viewer = document.getElementById('viewer');
@@ -272,7 +279,7 @@ function syncMobileViewerDisplay(open) {
     document.body.classList.contains('stage-1')
   ));
 
-  if (open === true && isMobileViewport()) {
+  if (open === true && isMobileViewport() && canOpenMobileViewer()) {
     if (viewerFrame) viewerFrame.style.display = 'flex';
     if (viewer) viewer.style.display = 'block';
     if (viewerControls) viewerControls.style.display = 'flex';
@@ -292,7 +299,7 @@ function syncMobileViewerDisplay(open) {
 }
 
 async function setMobileViewerOpen(open) {
-  const isOpen = open === true && isMobileViewport();
+  const isOpen = open === true && isMobileViewport() && canOpenMobileViewer();
   const body = document.body;
   const viewerButton = document.getElementById('mobile-viewer-menu-btn');
   const viewerSurface = document.getElementById('viewer');
@@ -308,6 +315,8 @@ async function setMobileViewerOpen(open) {
     } catch (error) {
       log.warn('Mobile viewer preview could not start', error);
     }
+    // Loading may finish after the user returns to Models/Designs or closes preview.
+    if (!isMobileViewport() || !canOpenMobileViewer() || !body?.classList.contains('mobile-viewer-open')) return;
     requestAnimationFrame(() => {
       void resizeViewerIfReady();
       if (viewerSurface && typeof viewerSurface.focus === 'function') {
@@ -386,10 +395,10 @@ function handleMobileViewportChange() {
 function updateMobileViewerButton() {
   const viewerButton = document.getElementById('mobile-viewer-menu-btn');
   if (!viewerButton) return;
-  const hasDesign = !!(state && state.selections && state.selections.design);
-  viewerButton.disabled = !hasDesign;
-  viewerButton.setAttribute('aria-disabled', hasDesign ? 'false' : 'true');
-  if (!hasDesign && document.body && document.body.classList.contains('mobile-viewer-open')) {
+  const available = canOpenMobileViewer();
+  viewerButton.disabled = !available;
+  viewerButton.setAttribute('aria-disabled', available ? 'false' : 'true');
+  if (!available && document.body && document.body.classList.contains('mobile-viewer-open')) {
     setMobileViewerOpen(false);
   }
 }
@@ -585,6 +594,7 @@ function initMobileNavigation() {
       void setMobileViewerOpen(false);
       updateMobileBackButton();
       updateMobileNextButton();
+      updateMobileViewerButton();
     });
     document.addEventListener('stage-validation-shown', (event) => {
       const menuWasOpen = document.body.classList.contains('mobile-menu-open');
@@ -2531,7 +2541,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 console.log('%c✓ WoodLab Configurator loaded successfully', 'color: #10b981; font-weight: bold; font-size: 12px;');
 console.log('Last updated: 2026-08-16 08:56');
 console.log('App ver: 1.1.2');
-console.log('Edit ver: 789');
+console.log('Edit ver: 790');
   console.log('Config export: run exportConfig() in the console to print JSON for copy/paste.');
   console.log('Viewer debug: after 3D preview loads, run WLViewerDebug.enable() // WLViewerDebug.disable() to toggle debug mode.');
 });
