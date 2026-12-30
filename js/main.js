@@ -1076,10 +1076,12 @@ async function renderDesignOptionsForModel(modelId = (state.selections && state.
   try {
     const { loadData } = await import('./dataLoader.js');
     const { renderOptionCards } = await import('./stageRenderer.js');
-    const [designs, presets] = await Promise.all([
+    const [designs, presets, legs] = await Promise.all([
       loadData('data/designs.json'),
-      loadData('data/design-presets.json')
+      loadData('data/design-presets.json'),
+      loadData('data/legs.json')
     ]);
+    const startingBasePrice = legs?.find(leg => leg.id === 'leg-sample-04')?.price || 0;
 
     const layoutGrid = document.getElementById('design-layout-options') ||
       designsSection.querySelector('.stage-options-grid');
@@ -1098,6 +1100,7 @@ async function renderDesignOptionsForModel(modelId = (state.selections && state.
         return {
           ...design,
           price: modelId && design.prices ? design.prices[modelId] : 0,
+          displayPrice: modelId && design.prices ? design.prices[modelId] + startingBasePrice : 0,
           badge: exclusiveModelId === modelId
             ? { label: `${getModelDesignBadgeLabel(exclusiveModelId)} Exclusive`, tone: 'exclusive' }
             : { label: 'Layout', tone: 'layout' }
@@ -2541,7 +2544,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 console.log('%c✓ WoodLab Configurator loaded successfully', 'color: #10b981; font-weight: bold; font-size: 12px;');
 console.log('Last updated: 2026-08-16 08:56');
 console.log('App ver: 1.1.2');
-console.log('Edit ver: 790');
+console.log('Edit ver: 791');
   console.log('Config export: run exportConfig() in the console to print JSON for copy/paste.');
   console.log('Viewer debug: after 3D preview loads, run WLViewerDebug.enable() // WLViewerDebug.disable() to toggle debug mode.');
 });

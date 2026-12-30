@@ -353,7 +353,7 @@ export function renderOptionCards(container, data = [], opts = {}) {
       const priceDiv = document.createElement('div');
       priceDiv.className = 'price-delta';
       const isDesign = item.id && item.id.startsWith('des-');
-      priceDiv.textContent = formatPriceLabel(item.price, { isDesign });
+      priceDiv.textContent = formatPriceLabel(item.displayPrice ?? item.price, { isDesign });
       btn.appendChild(priceDiv);
     }
 

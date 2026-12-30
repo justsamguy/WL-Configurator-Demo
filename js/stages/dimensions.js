@@ -201,6 +201,10 @@ function getConstraints() {
   return dimensionsData.constraints;
 }
 
+function hasNoLegs() {
+  return state?.selections?.options?.legs === 'leg-none';
+}
+
 function getHeightOptionCards() {
   const constraints = getConstraints();
   const heightConstraints = constraints && constraints.height ? constraints.height : {};
@@ -209,14 +213,15 @@ function getHeightOptionCards() {
   const barHeight = Number(heightConstraints.bar);
   const sitStandSelected = selectedModel === 'mdl-desk'
     && state?.selections?.options?.legs === 'leg-sit-stand';
-  const disabledTooltip = sitStandSelected ? 'Sit/stand base selected' : '';
+  const disabled = sitStandSelected || hasNoLegs();
+  const disabledTooltip = hasNoLegs() ? 'Height is unavailable for tabletop-only configurations' : (sitStandSelected ? 'Sit/stand base selected' : '');
   const options = [{
     id: 'standard',
     title: selectedModel === 'mdl-desk' ? 'Sitting Height' : 'Standard',
     subtitle: Number.isFinite(standardHeight) ? `(${standardHeight}″)` : '',
     price: 0,
     image: 'assets/images/Generated Sitting Height.webp',
-    disabled: sitStandSelected,
+    disabled,
     tooltip: disabledTooltip
   }];
 
@@ -231,7 +236,7 @@ function getHeightOptionCards() {
       subtitle: `(${barHeight}″)`,
       price: 120,
       image: 'assets/images/Generated Standing Height.webp',
-      disabled: sitStandSelected,
+      disabled,
       tooltip: disabledTooltip
     });
   }
@@ -242,7 +247,7 @@ function getHeightOptionCards() {
     subtitle: '(+$250)',
     price: 250,
     image: CUSTOM_HEIGHT_IMAGE,
-    disabled: sitStandSelected,
+    disabled,
     tooltip: disabledTooltip
   });
 
@@ -372,6 +377,11 @@ function checkOversizeThreshold(axis, value) {
 function updateValidationMessage(axis) {
   const validationEl = document.querySelector(`.control-validation[data-axis="${axis}"]`);
   if (!validationEl) return;
+  if (axis === 'height-custom' && hasNoLegs()) {
+    validationEl.textContent = '';
+    updateAxisValidationDescriptions(axis, validationEl);
+    return;
+  }
   
   let value = null;
   if (axis === 'length') value = currentDimensions.length;
@@ -483,6 +493,9 @@ function updateUIControls() {
   const widthInput = document.getElementById('dim-width-input');
   const heightCustomInput = document.getElementById('dim-height-custom-input');
   const customHeightContainer = document.getElementById('custom-height-container');
+  customHeightContainer?.querySelectorAll('input, button').forEach(control => {
+    control.disabled = hasNoLegs();
+  });
 
   if (isRoundDesignSelected() && Number.isFinite(currentDimensions.length) && Number.isFinite(currentDimensions.width)) {
     currentDimensions.width = currentDimensions.length;
@@ -520,13 +533,18 @@ function updateUIControls() {
 // Check if all required values are valid
 function isComplete() {
   const roundDimensionsValid = !isRoundDesignSelected() || currentDimensions.length === currentDimensions.width;
+  const heightValid = hasNoLegs() || (
+    currentDimensions.height !== null &&
+    (currentDimensions.height !== 'custom' || (
+      currentDimensions.heightCustom !== null && validateAxisValue('height-custom', currentDimensions.heightCustom)
+    ))
+  );
   return (
     !hasVisibleRangeInvalidInput() &&
     roundDimensionsValid &&
     currentDimensions.length !== null && validateAxisValue('length', currentDimensions.length) &&
     currentDimensions.width !== null && validateAxisValue('width', currentDimensions.width) &&
-    currentDimensions.height !== null &&
-    (currentDimensions.height !== 'custom' || (currentDimensions.heightCustom !== null && validateAxisValue('height-custom', currentDimensions.heightCustom)))
+    heightValid
   );
 }
 
@@ -536,7 +554,7 @@ function hasVisibleRangeInvalidInput() {
 
   const inputs = panel.querySelectorAll('.control-input');
   return Array.from(inputs).some((input) => {
-    if (input.closest('.hidden') || input.offsetParent === null) return false;
+    if (input.disabled || input.closest('.hidden') || input.offsetParent === null) return false;
     const validity = input.validity;
     if (!validity) return false;
     return validity.rangeUnderflow || validity.rangeOverflow || validity.badInput;
@@ -553,6 +571,7 @@ function updateApplyButtonState() {
 
 // Calculate height price adjustment based on current height selection
 function getHeightPrice() {
+  if (hasNoLegs()) return 0;
   if (getSelectedModelId() === 'mdl-desk' && state?.selections?.options?.legs === 'leg-sit-stand') {
     return 0;
   }
@@ -593,7 +612,7 @@ function dispatchDimensionSelection(price = 0) {
   // Announce to screen readers
   const liveRegion = document.getElementById('dim-live-region');
   if (liveRegion) {
-    liveRegion.textContent = `Dimensions set to ${currentDimensions.length}″ × ${currentDimensions.width}″, height ${currentDimensions.height}`;
+    liveRegion.textContent = `Dimensions set to ${currentDimensions.length}″ × ${currentDimensions.width}″${hasNoLegs() ? '' : `, height ${currentDimensions.height}`}`;
   }
 }
 
@@ -736,7 +755,7 @@ function initAxisControls() {
   
   document.addEventListener('click', (ev) => {
     const btn = ev.target.closest('.control-button');
-    if (!btn) return;
+    if (!btn || btn.disabled) return;
     
     const axis = btn.getAttribute('data-axis');
     if (!axis) return;
@@ -809,7 +828,7 @@ function initAxisControls() {
 function initNumericInputs() {
   document.addEventListener('input', (ev) => {
     const input = ev.target.closest('.control-input');
-    if (!input) return;
+    if (!input || input.disabled) return;
     
     const axis = input.getAttribute('data-axis');
     const value = parseInt(input.value, 10);

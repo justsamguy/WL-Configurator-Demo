@@ -634,6 +634,7 @@ function formatDimensionsDetail(detail, selections = null) {
   let sizeText = '';
   if (sizeParts.length === 2) sizeText = `${sizeParts[0]} x ${sizeParts[1]}`;
   else if (sizeParts.length === 1) sizeText = sizeParts[0];
+  if (selections?.options?.legs === 'leg-none') return sizeText;
   let heightText = '';
   const resolvedHeight = selections ? resolveTableHeight(selections) : null;
   if (detail.height === 'standard' && Number.isFinite(resolvedHeight)) heightText = `${formatNumber(resolvedHeight)}" (Standard Height)`;
@@ -696,7 +697,7 @@ function appendDimensionLine(svg, { x1, y1, x2, y2, label, markerId, vertical = 
   );
 }
 
-function createOrthographicView(title, view, dimensions) {
+function createOrthographicView(title, view, dimensions, noLegs = false) {
   const figure = document.createElement('figure');
   figure.className = 'orthographic-view';
   const caption = document.createElement('figcaption');
@@ -731,9 +732,11 @@ function createOrthographicView(title, view, dimensions) {
     appendSvgLine(svg, { x1: 42, y1: 146, x2: 42, y2: 156, class: 'orthographic-extension-line' });
     appendSvgLine(svg, { x1: 217, y1: 146, x2: 217, y2: 156, class: 'orthographic-extension-line' });
     appendDimensionLine(svg, { x1: 42, y1: 164, x2: 217, y2: 164, label: labels.length, markerId });
-    appendSvgLine(svg, { x1: 34, y1: 78, x2: 42, y2: 78, class: 'orthographic-extension-line' });
-    appendSvgLine(svg, { x1: 34, y1: 138, x2: 58, y2: 138, class: 'orthographic-extension-line' });
-    appendDimensionLine(svg, { x1: 25, y1: 78, x2: 25, y2: 138, label: labels.height, markerId, vertical: true });
+    if (!noLegs) {
+      appendSvgLine(svg, { x1: 34, y1: 78, x2: 42, y2: 78, class: 'orthographic-extension-line' });
+      appendSvgLine(svg, { x1: 34, y1: 138, x2: 58, y2: 138, class: 'orthographic-extension-line' });
+      appendDimensionLine(svg, { x1: 25, y1: 78, x2: 25, y2: 138, label: labels.height, markerId, vertical: true });
+    }
   } else {
     svg.appendChild(createSvgElement('rect', { x: 88, y: 78, width: 85, height: 12, class: 'orthographic-tabletop' }));
     appendSvgLine(svg, { x1: 101, y1: 90, x2: 101, y2: 138, class: 'orthographic-leg-line' });
@@ -741,11 +744,17 @@ function createOrthographicView(title, view, dimensions) {
     appendSvgLine(svg, { x1: 88, y1: 146, x2: 88, y2: 156, class: 'orthographic-extension-line' });
     appendSvgLine(svg, { x1: 173, y1: 146, x2: 173, y2: 156, class: 'orthographic-extension-line' });
     appendDimensionLine(svg, { x1: 88, y1: 164, x2: 173, y2: 164, label: labels.width, markerId });
-    appendSvgLine(svg, { x1: 80, y1: 78, x2: 88, y2: 78, class: 'orthographic-extension-line' });
-    appendSvgLine(svg, { x1: 80, y1: 138, x2: 101, y2: 138, class: 'orthographic-extension-line' });
-    appendDimensionLine(svg, { x1: 71, y1: 78, x2: 71, y2: 138, label: labels.height, markerId, vertical: true });
+    if (!noLegs) {
+      appendSvgLine(svg, { x1: 80, y1: 78, x2: 88, y2: 78, class: 'orthographic-extension-line' });
+      appendSvgLine(svg, { x1: 80, y1: 138, x2: 101, y2: 138, class: 'orthographic-extension-line' });
+      appendDimensionLine(svg, { x1: 71, y1: 78, x2: 71, y2: 138, label: labels.height, markerId, vertical: true });
+    }
   }
   figure.appendChild(svg);
+  if (noLegs) {
+    svg.setAttribute('aria-label', `${title}: ${dimensions.length} inch length, ${dimensions.width} inch width; tabletop only`);
+    svg.querySelectorAll('.orthographic-leg-line').forEach(line => line.remove());
+  }
   return figure;
 }
 
@@ -787,10 +796,11 @@ function renderOrthographicViews(selections) {
   grid.replaceChildren();
   section.hidden = !dimensions;
   if (dimensions) {
+    const noLegs = selections.options?.legs === 'leg-none';
     grid.append(
-      createOrthographicView('Top view', 'top', dimensions),
-      createOrthographicView('Side view', 'side', dimensions),
-      createOrthographicView('End view', 'end', dimensions)
+      createOrthographicView('Top view', 'top', dimensions, noLegs),
+      createOrthographicView('Side view', 'side', dimensions, noLegs),
+      createOrthographicView('End view', 'end', dimensions, noLegs)
     );
   }
   syncOrthographicViewPlacement();
@@ -1594,7 +1604,9 @@ async function exportPdf() {
   const tabletopThickness = isCookieDesign ? null : TABLETOP_THICKNESS_DEFAULT;
   const tabletopDimensionsLabel = formatDimensionPair(length, width);
   const tabletopThicknessLabel = isCookieDesign ? 'TBD (quoted separately)' : `${TABLETOP_THICKNESS_DEFAULT} in +/- 0.25 in`;
-  const overallDimensionsLabel = formatDimensionTriple(length, width, height);
+  const overallDimensionsLabel = opts.legs === 'leg-none'
+    ? tabletopDimensionsLabel
+    : formatDimensionTriple(length, width, height);
   const addons = Array.isArray(opts.addon) ? opts.addon : [];
   const lowerShelfDimensions = addons.includes('addon-lower-shelf') ? resolveLowerShelfDimensions(selections) : null;
   const waterfallCount = getWaterfallEdgeCount({ selections });
@@ -1739,7 +1751,7 @@ async function exportPdf() {
     : null;
 
   addTechRow('Tabletop Dimensions', tabletopDimensionsLabel);
-  addTechRow('Overall Dimensions (with legs)', overallDimensionsLabel);
+  addTechRow(opts.legs === 'leg-none' ? 'Overall Dimensions (tabletop only)' : 'Overall Dimensions (with legs)', overallDimensionsLabel);
   addTechRow('Estimated Tabletop Weight', formatWeight(estimatedTabletopWeight));
   addTechRow('Estimated Total Weight', formatWeight(estimatedTotalWeight));
   addTechRow('Tabletop Thickness', tabletopThicknessLabel);

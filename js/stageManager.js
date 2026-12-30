@@ -437,7 +437,7 @@ function getDimensionsRequirement() {
     };
   }
 
-  if (selectedHeightId === 'custom' && !isValidInputValue(customHeightInput)) {
+  if (appState?.selections?.options?.legs !== 'leg-none' && selectedHeightId === 'custom' && !isValidInputValue(customHeightInput)) {
     const validationEl = document.getElementById('dim-height-custom-validation');
     return {
       key: 'dimensions-height-custom',
