@@ -25,7 +25,11 @@ function collectManifestAssetPaths(manifest) {
     ? manifest.defaults
     : {};
 
-  (defaults.parts || []).forEach((part) => {
+  const allParts = [
+    ...(defaults.parts || []),
+    ...Object.values(manifest.designs || {}).flatMap(design => design.parts || [])
+  ];
+  allParts.forEach((part) => {
     addAssetPath(paths, part.assetPath);
     Object.values(part.addonAssetPaths || {}).forEach((override) => {
       if (typeof override === 'string') {

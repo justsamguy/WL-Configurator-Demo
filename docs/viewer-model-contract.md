@@ -25,7 +25,7 @@ This document defines the first-pass contract between exported GLB assets and th
 Runtime tabletop assets should resolve to these logical parts:
 
 - `tabletop`: wood tabletop source.
-- `tabletop-epoxy`: epoxy preview/fill source.
+- `tabletop-epoxy`: epoxy preview/fill source, optional for wood-only designs.
 - `tabletop-glass`: generated viewer part when the glass add-on is selected.
 - `tabletop-waterfall`: generated viewer part when waterfall add-ons are selected.
 
@@ -38,6 +38,30 @@ The contract assumes this coordinate basis:
 - Units: source dimensions are recorded in inches and converted by `dimensionRules.unitsPerInch`.
 
 ## Texture And Layout Rules
+
+### Slab design
+
+`designs.des-slab` replaces the default tabletop parts with the single wood-only
+`contract/tabletop-slab-wood-36in.glb`. Its native bounds are **36 × 89.8014 × 2 inches**
+(width × length × thickness). No resin mesh is loaded. Other designs keep their
+existing tabletop parts and edge overrides.
+
+The reproducible export is `scripts/export-slab-tabletop.py`, using the reviewed
+`output/slab-texture-review/untrimmed-slab-walnut-texture-plus15.blend` in the parent
+OpenClaw workspace (or an explicit input argument). The GLB embeds a JPEG walnut
+texture and preserves the reviewed 15% larger grain scale and irregular outline.
+Edge/end-grain mapping remains illustrative, not fabrication-precise.
+
+`fitToSelectedDimensions` fits this asset's actual X/Z bounds to the user's selected
+width/length, retaining 2-inch thickness and the existing height/leg positioning.
+`textureRotation: 0` preserves its longitudinal UV orientation when a selected wood
+texture replaces the embedded map; other assets retain their existing rotation.
+Edge-profile options do not replace this slab with river geometry. Existing order
+options, compatibility and prices are unchanged. PDF Technical notes identify the
+slab preview as illustrative, with no resin fill shown.
+
+Verify with `node scripts/test-slab.cjs` against a local HTTP server, in addition to
+the shared manifest and pricing tests.
 
 - Preserve top-surface UVs for wood.
 - Preserve top-surface UVs and interior layout for epoxy.

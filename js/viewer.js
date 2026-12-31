@@ -1840,6 +1840,13 @@ function computeTabletopTransform(partRoot, baseState, scaleMap, selectedUndersi
 
   partRoot.scale.x = baseState.scale.x * (Number.isFinite(scaleMap.width) ? scaleMap.width : 1);
   partRoot.scale.z = baseState.scale.z * (Number.isFinite(scaleMap.length) ? scaleMap.length : 1);
+  if (getPartConfig(partRoot).fitToSelectedDimensions) {
+    const selected = scaleMap.selectedDimensions || {};
+    const width = getPartSpan(baseState.metrics, 'x');
+    const length = getPartSpan(baseState.metrics, 'z');
+    if (Number.isFinite(selected.width) && width > 0) partRoot.scale.x = baseState.scale.x * selected.width * unitsPerInch / width;
+    if (Number.isFinite(selected.length) && length > 0) partRoot.scale.z = baseState.scale.z * selected.length * unitsPerInch / length;
+  }
   applyTabletopEdgeProfile(partRoot, baseState, unitsPerInch);
 
   const metrics = getObjectMetrics(partRoot);
@@ -2974,6 +2981,8 @@ function normalizeRenderablePart(partConfig = {}, index = 0) {
       ? Number(resolvedPartConfig.maxLength)
       : null,
     preserveMaterial: resolvedPartConfig.preserveMaterial === true,
+    fitToSelectedDimensions: resolvedPartConfig.fitToSelectedDimensions === true,
+    textureRotation: typeof resolvedPartConfig.textureRotation === 'number' ? resolvedPartConfig.textureRotation : null,
     tubeFallbackScale: Number.isFinite(Number(resolvedPartConfig.tubeFallbackScale))
       ? Number(resolvedPartConfig.tubeFallbackScale)
       : 1,
@@ -3551,8 +3560,14 @@ async function applySelectedTabletopMaterial(renderRoot) {
   if (!tabletopRoot) return;
 
   try {
-    const texture = await loadTabletopTexture(texturePath);
+    let texture = await loadTabletopTexture(texturePath);
     if (!texture) return;
+    const textureRotation = getPartConfig(tabletopRoot).textureRotation;
+    if (typeof textureRotation === 'number' && Number.isFinite(textureRotation)) {
+      texture = texture.clone();
+      texture.rotation = textureRotation;
+      texture.needsUpdate = true;
+    }
     tabletopRoot.traverse((child) => {
       if (!child.isMesh || !child.material) return;
       if (Array.isArray(child.material)) {
@@ -3879,7 +3894,14 @@ function installViewerDebugConsoleApi() {
       const config = resolveViewerConfig(manifest, selectedModelId);
       return config ? getModelContractWarnings(config) : ['No viewer config found for selected model.'];
     },
-    getEdgeProfileStats: () => edgeProfileDebugStats.map((entry) => ({ ...entry }))
+    getEdgeProfileStats: () => edgeProfileDebugStats.map((entry) => ({ ...entry })),
+    getPartBounds: () => (currentRenderRoot?.children || []).map(part => {
+      const metrics = getObjectMetrics(part);
+      const size = metrics ? metrics.bounds.getSize(new THREE.Vector3()) : null;
+      return { name: part.name, visible: part.visible,
+        size: size ? { width: size.x, height: size.y, length: size.z } : null,
+        textureRotation: getFirstMeshMaterial(part)?.map?.rotation ?? null };
+    })
   };
 }
 
@@ -4693,6 +4715,7 @@ function resolveViewerConfig(manifest, modelId) {
   const defaults = manifest.defaults && typeof manifest.defaults === 'object' ? manifest.defaults : {};
   const modelEntry = manifest.models && typeof manifest.models === 'object' ? manifest.models[modelId] : null;
   if (!modelEntry || typeof modelEntry !== 'object') return null;
+  const designEntry = manifest.designs?.[getSelections().design] || {};
   const defaultDimensionRules = defaults.dimensionRules && typeof defaults.dimensionRules === 'object'
     ? defaults.dimensionRules
     : {};
@@ -4735,13 +4758,17 @@ function resolveViewerConfig(manifest, modelId) {
   const legPreviewContext = !selectionContext.legId && fallbackLegPreview
     ? { ...selectionContext, legId: 'leg-sample-04', tubeId: selectionContext.tubeId || 'tube-1x3' }
     : selectionContext;
-  const modelContract = mergeModelContract(defaults.modelContract, modelEntry.modelContract, dimensionRules);
+  const modelContract = mergeModelContract(
+    mergeModelContract(defaults.modelContract, modelEntry.modelContract, dimensionRules),
+    designEntry.modelContract,
+    dimensionRules
+  );
 
   const resolvedConfig = {
     ...defaults,
     ...modelEntry,
     parts: [
-      ...getRenderableParts({ parts: defaults.parts || [] }),
+      ...getRenderableParts({ parts: designEntry.parts || defaults.parts || [] }),
       ...getConfiguredLegParts(manifest, modelId, legPreviewContext),
       ...buildUChannelRenderableParts(selectionContext)
     ],
@@ -4774,6 +4801,8 @@ async function buildRenderAsset(partConfig, index = 0) {
     endSetback: Number(partConfig.endSetback),
     maxLength: Number(partConfig.maxLength),
     preserveMaterial: partConfig.preserveMaterial === true,
+    fitToSelectedDimensions: partConfig.fitToSelectedDimensions === true,
+    textureRotation: typeof partConfig.textureRotation === 'number' ? partConfig.textureRotation : null,
     tubeFallbackScale: Number.isFinite(Number(partConfig.tubeFallbackScale))
       ? Number(partConfig.tubeFallbackScale)
       : 1

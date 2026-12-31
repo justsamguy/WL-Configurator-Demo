@@ -7,6 +7,15 @@
   ],
   "activeAssets": [
     {
+      "assetPath": "assets/models/contract/tabletop-slab-wood-36in.glb",
+      "role": "slab-design-tabletop",
+      "usedBy": ["viewer-models.designs.des-slab.parts.tabletop"],
+      "sourceScript": "scripts/export-slab-tabletop.py",
+      "sourceBlendCandidates": ["output/slab-texture-review/untrimmed-slab-walnut-texture-plus15.blend"],
+      "sourceStatus": "verified-export",
+      "sourceDimensions": {"width": 36, "length": 89.8014083315, "tabletopThickness": 2}
+    },
+    {
       "assetPath": "assets/models/contract/tabletop-wood-source.glb",
       "role": "tabletop-wood-source",
       "usedBy": ["viewer-models.defaults.parts.tabletop", "addon-live-edge.materialSourceAssetPath"],

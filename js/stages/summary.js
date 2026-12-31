@@ -1781,6 +1781,9 @@ async function exportPdf() {
     : null;
 
   addTechRow('Tabletop Dimensions', tabletopDimensionsLabel);
+  if (selections.design === 'des-slab') {
+    addTechRow('Slab Preview', 'Illustrative untrimmed wood slab; natural outline varies. No resin fill is shown in the preview.');
+  }
   addTechRow(opts.legs === 'leg-none' ? 'Overall Dimensions (tabletop only)' : 'Overall Dimensions (with legs)', overallDimensionsLabel);
   addTechRow('Estimated Tabletop Weight', formatWeight(estimatedTabletopWeight));
   addTechRow('Estimated Total Weight', formatWeight(estimatedTotalWeight));

@@ -8,7 +8,7 @@
 - Dining/conference chair previews implemented: photo-reference model, dynamic estimated seating, separate checkbox, and first-enable-only loading.
 - Tabletop/base pricing separated; no-leg configurations disable height, omit its surcharge, and omit overall height from Summary/PDF. Desk prices retain their lower baseline with matching Slab/Encasement premiums; other pricing rules and separately quoted options remain unchanged.
 - Unhide Keystone option for conference tables and add dimension handling.
-- Add dedicated model for slab design layout 
+- Dedicated Slab model added: untrimmed wood-only outline, native 36 × 89.80 × 2 inches, fitted to selected dimensions.
 - add dedicated models for all designs that currently don't have one
 - add color picker wheel to custom resin color so people can see what the table looks like in the viewer.
 - think of ways to make it clear how people provide custom instructions (custom river, color, logo, etc.)

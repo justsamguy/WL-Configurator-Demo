@@ -219,6 +219,26 @@
     "scale": 1,
     "supportCopy": "Interactive tabletop and leg preview driven by the current configurator selections."
   },
+  "designs": {
+    "des-slab": {
+      "parts": [
+        {
+          "name": "tabletop",
+          "role": "tabletop",
+          "assetPath": "assets/models/contract/tabletop-slab-wood-36in.glb",
+          "positionOffset": [0, 0.7112, 0],
+          "fitToSelectedDimensions": true,
+          "textureRotation": 0,
+          "sourceDimensions": {"width": 36, "length": 89.8014083315, "tabletopThickness": 2}
+        }
+      ],
+      "modelContract": {
+        "partRoles": {
+          "epoxy": {"requiredPartNames": [], "runtimeRole": "tabletop"}
+        }
+      }
+    }
+  },
   "models": {
     "mdl-coffee": {
       "title": "Coffee Table",
